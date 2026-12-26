@@ -118,8 +118,7 @@ import { transformerAttributifyJsx } from 'unocss'
 
 ## 黑名单
 
-此转换器将仅转换有效的 UnoCSS 实用工具属性。
-您还可以通过 `blocklist` 来排除某些属性不被转换。
+该转换器仅转换有效的 UnoCSS 工具类属性。你也可以通过 `blocklist` 指定无需转换的属性。
 
 ```js
 transformerAttributifyJsx({

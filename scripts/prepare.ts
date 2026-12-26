@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
+import { execPath } from 'node:process'
 import { fileURLToPath } from 'node:url'
 import { relative } from 'pathe'
 import { x } from 'tinyexec'
@@ -96,7 +97,12 @@ async function updateTsconfig() {
   // packages resolve through their declared dependencies. Only the test
   // project maps them to source.
   const virtualPaths = Object.fromEntries(
-    Object.entries(alias).map(([key, value]) => [key, [toPath(value)]]),
+    Object.entries(alias).map(([key, value]) => [
+      key,
+      [
+        toPath(value),
+      ],
+    ]),
   )
   const tsconfig = JSON.parse(await readFile('./tsconfig.json', 'utf-8'))
   tsconfig.compilerOptions.paths = Object.fromEntries(
@@ -113,7 +119,10 @@ async function updateTsconfig() {
     if (path.endsWith('/'))
       sourcePaths[`${key}/*`] = [`${path}*`]
   }
-  const testPaths = { ...tsconfig.compilerOptions.paths, ...sourcePaths }
+  const testPaths = {
+    ...tsconfig.compilerOptions.paths,
+    ...sourcePaths,
+  }
 
   await writeFile('./tsconfig.test.json', `${JSON.stringify({
     extends: './tsconfig.json',
@@ -141,12 +150,13 @@ async function updateTsconfig() {
 }
 
 async function prepare() {
+  const gitHooksCli = fileURLToPath(import.meta.resolve('simple-git-hooks/cli.js'))
   await Promise.all([
     x('pnpm', ['run', 'update:iconify-collections'], { throwOnError: true }),
     fixVSCodePackage(),
     preparePackagesBundle(),
     updateTsconfig(),
-    x('npx', ['simple-git-hooks'], { throwOnError: true }),
+    x(execPath, [gitHooksCli], { throwOnError: true }),
   ])
 }
 

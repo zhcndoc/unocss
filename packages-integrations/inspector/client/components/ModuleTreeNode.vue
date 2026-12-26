@@ -44,11 +44,15 @@ function hasNoGeneratedCssInNode(node: TreeNode): boolean {
 }
 
 function moduleTitle(path: string, id: string) {
-  return hasNoGeneratedCss(id) ? `${path} · 未生成 UnoCSS 样式` : path
+  return hasNoGeneratedCss(id)
+    ? `${path} · 未生成 UnoCSS 样式`
+    : path
 }
 
 function nodeTitle(node: TreeNode) {
-  return hasNoGeneratedCssInNode(node) ? `${node.name} · 子项未生成 UnoCSS 样式` : node.name
+  return hasNoGeneratedCssInNode(node)
+    ? `${node.name} · 子项未生成 UnoCSS 样式`
+    : node.name
 }
 
 function containsModule(node: TreeNode, id: string): boolean {
@@ -91,9 +95,13 @@ function updateGeometry() {
   const centers = Array.from(details.value.querySelectorAll<HTMLElement>(':scope > .module-tree-children > .module-tree-branch'))
     .map((branch) => {
       const target = branch.firstElementChild as HTMLElement | null
-      const row = target?.matches('details') ? target.querySelector('summary') : target
+      const row = target?.matches('details')
+        ? target.querySelector('summary')
+        : target
       const rect = row?.getBoundingClientRect()
-      return rect ? rect.top - parentTop + rect.height / 2 : 0
+      return rect
+        ? rect.top - parentTop + rect.height / 2
+        : 0
     })
   if (centers.length !== branchCenters.value.length || centers.some((center, index) => center !== branchCenters.value[index]))
     branchCenters.value = centers
@@ -107,7 +115,9 @@ function observeGeometry() {
   details.value.querySelectorAll<HTMLElement>(':scope > .module-tree-children > .module-tree-branch').forEach((branch) => {
     resizeObserver!.observe(branch)
     const target = branch.firstElementChild as HTMLElement | null
-    const row = target?.matches('details') ? target.querySelector('summary') : target
+    const row = target?.matches('details')
+      ? target.querySelector('summary')
+      : target
     if (row)
       resizeObserver!.observe(row)
   })

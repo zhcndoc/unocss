@@ -114,19 +114,25 @@ const testConfigs: {
   {
     name: 'prose-compatibility-no-colon-is',
     input: '<a prose class="prose"></a>',
-    typographyOptions: { compatibility: { noColonIs: true } },
+    typographyOptions: {
+      compatibility: { noColonIs: true },
+    },
   },
 
   {
     name: 'prose-compatibility-no-colon-where',
     input: '<a prose class="prose"></a>',
-    typographyOptions: { compatibility: { noColonWhere: true } },
+    typographyOptions: {
+      compatibility: { noColonWhere: true },
+    },
   },
 
   {
     name: 'prose-compatibility-no-colon-not',
     input: '<a prose class="prose"></a>',
-    typographyOptions: { compatibility: { noColonNot: true } },
+    typographyOptions: {
+      compatibility: { noColonNot: true },
+    },
   },
 
   // important
@@ -261,5 +267,28 @@ describe('autocomplete for typography', async () => {
         "prose-(headings:|h1:|h2:|h3:|h4:|h5:|h6:|p:|a:|blockquote:|figure:|figcaption:|strong:|em:|kbd:|code:|pre:|ol:|ul:|li:|table:|thead:|tr:|th:|td:|img:|video:|hr:)",
       ]
     `)
+  })
+})
+
+describe('typography cssVarPrefix', () => {
+  it('reads the variables it declares', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind3({ preflight: false }),
+        presetTypography({ cssVarPrefix: '--custom-prose' }),
+      ],
+    })
+
+    const { css } = await uno.generate('prose prose-gray prose-invert', { preflights: false })
+    const declared = new Set([
+      ...css.matchAll(/(--custom-prose-[\w-]+):/g),
+    ].map(m => m[1]))
+    const read = new Set([
+      ...css.matchAll(/var\((--custom-prose-[\w-]+)\)/g),
+    ].map(m => m[1]))
+
+    expect(css).not.toContain('--un-prose')
+    expect(read).toContain('--custom-prose-body')
+    expect([...read].filter(name => !declared.has(name))).toEqual([])
   })
 })

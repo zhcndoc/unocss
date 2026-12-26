@@ -75,14 +75,17 @@ Safelist 函数可以返回以下类型的值：
 
 ```ts
 safelist: [
-  // 返回字符串数组
+  // Return string array
   () => ['class1', 'class2', 'class3'],
 
-  // 返回单个字符串
+  // Return single string
   () => 'single-class',
 
-  // 返回嵌套数组（会被拍平）
-  () => [['nested1', 'nested2'], 'normal3']
+  // Return nested array (will be flattened)
+  () => [
+    ['nested1', 'nested2'],
+    'normal3'
+  ]
 ]
 ```
 
@@ -117,14 +120,19 @@ safelist: [
 
 ```ts
 safelist: [
-  // 组件库保留类名
+  // Reserved class names for component library
   'prose',
   'prose-sm',
   'prose-lg',
 
-  // 动态生成组件变体
+  // Dynamically generate component variants
   () => {
-    const variants = ['primary', 'secondary', 'danger', 'success']
+    const variants = [
+      'primary',
+      'secondary',
+      'danger',
+      'success'
+    ]
     const sizes = ['sm', 'md', 'lg']
 
     return variants.flatMap(variant =>

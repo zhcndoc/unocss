@@ -14,9 +14,16 @@ CSS 的顺序会影响其优先级。虽然引擎会 [保留规则的顺序](/co
 
 ```ts
 rules: [
-  [/^m-(\d)$/, ([, d]) => ({ margin: `${d / 4}rem` }), { layer: 'utilities' }],
-  // 如果您省略层，它将默认为 `default`
-  ['btn', { padding: '4px' }],
+  [
+    /^m-(\d)$/,
+    ([, d]) => ({ margin: `${d / 4}rem` }),
+    { layer: 'utilities' }
+  ],
+  // when you omit the layer, it will be `default`
+  [
+    'btn',
+    { padding: '4px' }
+  ],
 ]
 ```
 

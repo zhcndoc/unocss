@@ -33,7 +33,9 @@ describe('runtime dom manipulation', async () => {
 
     await runtime?.extract('container mt0')
     const result = await runtime?.update()
-    const layers = [...(result?.getStyleElements().keys() ?? [])]
+    const layers = [
+      ...(result?.getStyleElements().keys() ?? []),
+    ]
 
     layers.forEach((layer) => {
       const expected = `/* layer: ${layer} */`
@@ -43,6 +45,31 @@ describe('runtime dom manipulation', async () => {
       expect(style?.tagName).equals('STYLE')
       expect(style?.innerHTML).toContain(expected)
     })
+  })
+
+  it('runtime writes only changed style layers', async () => {
+    const runtime = await initRuntime()
+
+    await runtime?.extract('ring-red')
+    const result = await runtime?.update()
+    const preflights = result?.getStyleElement('preflights')
+    const defaultStyle = result?.getStyleElement('default')
+
+    const setPreflights = vi.spyOn(preflights!, 'textContent', 'set')
+    const setDefault = vi.spyOn(defaultStyle!, 'textContent', 'set')
+    try {
+      await runtime?.update()
+      expect(setDefault).not.toHaveBeenCalled()
+
+      await runtime?.extract('m-1')
+      expect(setPreflights).not.toHaveBeenCalled()
+      expect(setDefault).toHaveBeenCalledTimes(1)
+      expect(defaultStyle?.textContent).toContain('.m-1{margin:0.25rem;}')
+    }
+    finally {
+      setPreflights.mockRestore()
+      setDefault.mockRestore()
+    }
   })
 
   it('runtime can retrieve styles ordered by layer', async () => {
@@ -58,8 +85,15 @@ describe('runtime dom manipulation', async () => {
     await runtime?.extract('uno-layer-pre:pt-0 uno-layer-[ammend]:pb-0 p-0')
     const result = await runtime?.update()
 
-    const layers = [...(result?.getStyleElements().keys() ?? [])]
-    expect(layers).toMatchObject(['pre', 'default', 'ammend', 'preflights'])
+    const layers = [
+      ...(result?.getStyleElements().keys() ?? []),
+    ]
+    expect(layers).toMatchObject([
+      'pre',
+      'default',
+      'ammend',
+      'preflights',
+    ])
   })
 
   it('runtime styles is placed in order', async () => {
@@ -157,10 +191,62 @@ describe('runtime dom manipulation', async () => {
     expect((await runtime?.update())?.css).not.toContain('.late-rule')
 
     await runtime!.uno.setConfig({
-      rules: [['late-rule', { color: 'red' }]],
+      rules: [
+        [
+          'late-rule',
+          { color: 'red' },
+        ],
+      ],
     })
 
     await runtime?.extract('late-rule')
     expect((await runtime?.update())?.css).toContain('.late-rule{color:red;}')
+  })
+
+  it.each(['init', 'global'])('runtime sets the %s nonce before inserting every style layer', async (source) => {
+    const nonce = 'test-nonce'
+    const root = document.documentElement
+    const insertBefore = root.insertBefore.bind(root)
+    const insertions: [string | null, string][] = []
+    const insert = vi.spyOn(root, 'insertBefore').mockImplementation((node, reference) => {
+      if (node instanceof HTMLStyleElement) {
+        insertions.push([
+          node.getAttribute('data-unocss-runtime-layer'),
+          node.nonce,
+        ])
+      }
+      return insertBefore(node, reference)
+    })
+
+    try {
+      if (source === 'global') {
+        window.__unocss = {
+          runtime: { nonce },
+        }
+      }
+
+      await initUnocssRuntime({
+        ...(source === 'init'
+          ? { nonce }
+          : {}),
+        defaults: {
+          presets: [
+            presetWind3(),
+          ],
+        },
+        inject: style => root.insertBefore(style, root.firstChild),
+        ready: () => false,
+      })
+
+      await window.__unocss_runtime!.extract('ring-red')
+      expect(insertions).toEqual([
+        ['preflights', nonce],
+        ['default', nonce],
+      ])
+    }
+    finally {
+      insert.mockRestore()
+      delete window.__unocss
+    }
   })
 })

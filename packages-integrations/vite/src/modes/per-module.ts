@@ -3,7 +3,7 @@ import type { Plugin, ViteDevServer } from 'vite'
 import { Buffer } from 'node:buffer'
 import { getHash } from '#integration/hash'
 import { resolveId, resolveLayer } from '#integration/layers'
-import { getPath } from '#integration/utils'
+import { getPath, stripExtractIgnored } from '#integration/utils'
 import { toViteVirtualId } from '../virtual'
 
 const VIRTUAL_PREFIX = '/@unocss/'
@@ -24,12 +24,14 @@ export function PerModuleModePlugin(ctx: UnocssPluginContext): Plugin[] {
     server.moduleGraph.invalidateModule(mod)
     server.ws.send({
       type: 'update',
-      updates: [{
-        acceptedPath: `${VIRTUAL_PREFIX}${hash}.css`,
-        path: `${VIRTUAL_PREFIX}${hash}.css`,
-        timestamp: +Date.now(),
-        type: 'js-update',
-      }],
+      updates: [
+        {
+          acceptedPath: `${VIRTUAL_PREFIX}${hash}.css`,
+          path: `${VIRTUAL_PREFIX}${hash}.css`,
+          timestamp: +Date.now(),
+          type: 'js-update',
+        },
+      ],
     })
   }
 
@@ -64,8 +66,14 @@ export function PerModuleModePlugin(ctx: UnocssPluginContext): Plugin[] {
         const hash = getHash(id)
         const hasScope = SCOPE_IMPORT_RE.test(code)
 
-        const { css } = await ctx.uno.generate(code, { id, scope: hasScope ? `.${hash}` : undefined, preflights: false })
-        if (!css && !hasScope)
+        const { css } = await ctx.uno.generate(stripExtractIgnored(code, id), {
+          id,
+          scope: hasScope
+            ? `.${hash}`
+            : undefined,
+          preflights: false,
+        })
+        if (!css && !hasScope && !moduleMap.has(hash))
           return null
         if (hasScope)
           code = code.replace(SCOPE_IMPORT_RE, ` from 'data:text/javascript;base64,${Buffer.from(`export default () => "${hash}"`).toString('base64')}'`)
@@ -103,7 +111,9 @@ export function PerModuleModePlugin(ctx: UnocssPluginContext): Plugin[] {
       resolveId(id) {
         if (id.startsWith(VIRTUAL_PREFIX))
           return toViteVirtualId(id)
-        return id.startsWith(VIRTUAL_ID_PREFIX) ? id : null
+        return id.startsWith(VIRTUAL_ID_PREFIX)
+          ? id
+          : null
       },
       load(id) {
         if (!id.startsWith(VIRTUAL_ID_PREFIX))

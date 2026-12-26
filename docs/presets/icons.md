@@ -575,5 +575,5 @@ interface IconMeta {
 
 ## 鸣谢
 
-- 此预设的灵感来自由 [@husayt](https://github.com/husayt) 创建的 [此问题](https://github.com/antfu/unplugin-icons/issues/88)。
+- 此预设的灵感来自 [@husayt](https://github.com/husayt) 提出的[这个问题](https://github.com/unplugin/unplugin-icons/issues/88)。
 - 基于 [@userquin](https://github.com/userquin) 在 [此 PR](https://github.com/antfu/unplugin-icons/pull/90) 中的工作。

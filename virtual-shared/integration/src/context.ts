@@ -5,9 +5,10 @@ import process from 'node:process'
 import { createRecoveryConfigLoader } from '@unocss/config'
 import { BetterMap, createGenerator } from '@unocss/core'
 import { createFilter } from 'unplugin-utils'
-import { CSS_PLACEHOLDER, IGNORE_COMMENT, INCLUDE_COMMENT, SKIP_COMMENT_RE } from './constants'
+import { CSS_PLACEHOLDER, IGNORE_COMMENT, INCLUDE_COMMENT } from './constants'
 import { defaultPipelineExclude, defaultPipelineInclude } from './defaults'
 import { deprecationCheck } from './deprecation'
+import { stripExtractIgnored } from './utils'
 
 /** A pattern list that is absent or empty imposes no constraint. */
 function isEmptyFilter(pattern: FilterPattern | undefined): boolean {
@@ -27,9 +28,15 @@ export function createPipelineFilter(
   exclude: FilterPattern,
   bases: string[],
 ): (id: unknown) => boolean {
-  const uniqueBases = [...new Set(bases)]
-  const includeFilters = isEmptyFilter(include) ? [] : uniqueBases.map(base => createFilter(include, [], { resolve: base }))
-  const excludeFilters = isEmptyFilter(exclude) ? [] : uniqueBases.map(base => createFilter(exclude, [], { resolve: base }))
+  const uniqueBases = [
+    ...new Set(bases),
+  ]
+  const includeFilters = isEmptyFilter(include)
+    ? []
+    : uniqueBases.map(base => createFilter(include, [], { resolve: base }))
+  const excludeFilters = isEmptyFilter(exclude)
+    ? []
+    : uniqueBases.map(base => createFilter(exclude, [], { resolve: base }))
 
   return (id: unknown) => {
     // Virtual module ids never match, even when no pattern was given.
@@ -58,7 +65,10 @@ export function createContext<Config extends UserConfig<any> = UserConfig<any>>(
   let rollupFilter = createPipelineFilter(
     defaultPipelineInclude,
     defaultPipelineExclude,
-    [root, process.cwd()],
+    [
+      root,
+      process.cwd(),
+    ],
   )
 
   const invalidations: Array<() => void> = []
@@ -97,10 +107,13 @@ export function createContext<Config extends UserConfig<any> = UserConfig<any>>(
       : createPipelineFilter(
           rawConfig.content?.pipeline?.include || defaultPipelineInclude,
           rawConfig.content?.pipeline?.exclude || defaultPipelineExclude,
-          [root, process.cwd()],
+          [
+            root,
+            process.cwd(),
+          ],
         )
     tokens.clear()
-    await Promise.all(modules.map((code, id) => uno.applyExtractors(code.replace(SKIP_COMMENT_RE, ''), id, tokens)))
+    await Promise.all(modules.map((code, id) => uno.applyExtractors(stripExtractIgnored(code, id), id, tokens)))
     invalidate()
     dispatchReload()
 
@@ -128,7 +141,7 @@ export function createContext<Config extends UserConfig<any> = UserConfig<any>>(
     if (id)
       modules.set(id, code)
     const len = tokens.size
-    await uno.applyExtractors(code.replace(SKIP_COMMENT_RE, ''), id, tokens)
+    await uno.applyExtractors(stripExtractIgnored(code, id), id, tokens)
     if (tokens.size > len)
       invalidate()
   }

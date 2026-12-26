@@ -59,12 +59,12 @@ export default [
 
 可用规则：
 
-- `order` - 强制类选择器按特定顺序排列，包括带前缀的属性化属性值（例如 `un-before="..."`）。
+- `order` - 强制类选择器遵循特定的排序顺序，包括属性化模式下的属性值（例如 `un-before="..."` 或 `text="..."`）。
 - `order-attributify` - 强制属性化选择器按特定顺序排列。
 - `blocklist` - 禁止使用特定类选择器 [可选]。
 - `enforce-class-compile` - 强制执行类编译 [可选]。
 
-`order-attributify` 会对属性化属性本身排序。带前缀的属性化属性值中的工具类（例如 `un-before="text-center font-sans color-gray"`）则由 `order` 规则排序。前缀从 UnoCSS 配置中 `presetAttributify` 的 `prefix` 选项读取，默认为 `un-`。设置空前缀后，除 `class` 外的属性值将不再排序。目前尚不支持对其他属性化属性值排序。
+`order-attributify` 负责对属性化模式下的属性本身进行排序。属性值内的工具类由 `order` 排序，这也包括 `text="sm lg"` 等无前缀属性的值。前缀取自 UnoCSS 配置中 `presetAttributify` 的 `prefix` 选项，默认为 `un-`。对于 `title="..."` 等属性，如果属性值无法解析为属性化工具类，就会保持原样。
 
 ### 规则选项
 
@@ -112,8 +112,16 @@ export default [
 ```ts [unocss.config.ts]
 export default defineConfig({
   blocklist: [
-    ['bg-red-500', { message: '请改用 bg-red-600' }],
-    [/-auto$/, { message: s => `请改用 ${s.replace(/-auto$/, '-a')} 代替` }], // -> "my-auto" 在阻止列表中：请改用 "my-a" 代替
+    [
+      'bg-red-500',
+      { message: 'Use bg-red-600 instead' }
+    ],
+    [
+      /-auto$/,
+      {
+        message: s => `Use ${s.replace(/-auto$/, '-a')} instead`
+      }
+    ], // -> "my-auto" is in blocklist: Use "my-a" instead
   ],
 })
 ```

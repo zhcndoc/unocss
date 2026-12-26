@@ -236,20 +236,20 @@ describe('wind3', () => {
       )
       expect(result)
         .toMatchInlineSnapshot(`
-        ".btn {
-          padding: 0.75rem;
-          --un-bg-opacity: 1;
-          background-color: rgb(255 255 255 / var(--un-bg-opacity));
-        }
-        .btn:hover {
-          border-width: 1px;
-        }
-        .btn:hover {
-          --un-bg-opacity: 1;
-          background-color: rgb(59 130 246 / var(--un-bg-opacity));
-        }
-        "
-      `)
+          ".btn {
+            padding: 0.75rem;
+            --un-bg-opacity: 1;
+            background-color: rgb(255 255 255 / var(--un-bg-opacity));
+          }
+          .btn:hover {
+            --un-bg-opacity: 1;
+            background-color: rgb(59 130 246 / var(--un-bg-opacity));
+          }
+          .btn:hover {
+            border-width: 1px;
+          }
+          "
+        `)
     })
 
     // #3794
@@ -845,14 +845,14 @@ div {
       expect(result)
         .toMatchInlineSnapshot(`
           "#app :is(.btn) {
-            font-family:
-              ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
-              "Courier New", monospace;
-          }
-          #app :is(.btn) {
             border-radius: 0.25rem;
             font-size: 1.125rem;
             line-height: 1.75rem;
+          }
+          #app :is(.btn) {
+            font-family:
+              ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+              "Courier New", monospace;
           }
           "
         `)
@@ -978,22 +978,22 @@ div {
       )
       expect(result)
         .toMatchInlineSnapshot(`
-        "#app :is(.btn) {
-          padding: 0.75rem;
-        }
-        #app :is(.btn:hover) {
-          border-width: 1px;
-        }
-        #app :is(.btn) {
-          --un-bg-opacity: 1;
-          background-color: rgb(255 255 255 / var(--un-bg-opacity));
-        }
-        #app :is(.btn:hover) {
-          --un-bg-opacity: 1;
-          background-color: rgb(59 130 246 / var(--un-bg-opacity));
-        }
-        "
-      `)
+          "#app :is(.btn) {
+            padding: 0.75rem;
+          }
+          #app :is(.btn) {
+            --un-bg-opacity: 1;
+            background-color: rgb(255 255 255 / var(--un-bg-opacity));
+          }
+          #app :is(.btn:hover) {
+            --un-bg-opacity: 1;
+            background-color: rgb(59 130 246 / var(--un-bg-opacity));
+          }
+          #app :is(.btn:hover) {
+            border-width: 1px;
+          }
+          "
+        `)
     })
 
     // #3794
@@ -1010,24 +1010,24 @@ div {
       )
       expect(result)
         .toMatchInlineSnapshot(`
-        "#app :is(.btn) {
-          --un-bg-opacity: 1;
-          background-color: rgb(255 255 255 / var(--un-bg-opacity));
-        }
-        #app :is(.btn:hover) {
-          --un-bg-opacity: 1;
-          background-color: rgb(59 130 246 / var(--un-bg-opacity));
-        }
-        #app :is(.btn:hover) {
-          border-width: 1px;
-        }
-        #app :is(.btn) {
-          margin: 1rem;
-          padding: 0.75rem;
-          text-align: center;
-        }
-        "
-      `)
+          "#app :is(.btn) {
+            margin: 1rem;
+            padding: 0.75rem;
+            text-align: center;
+          }
+          #app :is(.btn) {
+            --un-bg-opacity: 1;
+            background-color: rgb(255 255 255 / var(--un-bg-opacity));
+          }
+          #app :is(.btn:hover) {
+            --un-bg-opacity: 1;
+            background-color: rgb(59 130 246 / var(--un-bg-opacity));
+          }
+          #app :is(.btn:hover) {
+            border-width: 1px;
+          }
+          "
+        `)
     })
 
     // todo: fix the test
@@ -1409,15 +1409,15 @@ div {
       )
 
       expect(result).toMatchInlineSnapshot(`
-      ".icon {
-        background-image: url("data:image/svg+xml;utf8,%3Csvg width='1em' height='1em' xmlns='http://www.w3.org/2000/svg' fill='currentcolor' viewBox='0 0 24 24'%3E%3Cpath d='ph:check'/%3E%3C/svg%3E");
-        background-image: url("data:image/svg+xml;utf8,%3Csvg width='1em' height='1em' xmlns='http://www.w3.org/2000/svg' fill='%23fff' viewBox='0 0 24 24'%3E%3Cpath d='ph:check'/%3E%3C/svg%3E")
-          no-repeat;
-        background-image: url("data:image/svg+xml;utf8,%3Csvg width='1em' height='1em' xmlns='http://www.w3.org/2000/svg' fill='%23ef4444' viewBox='0 0 24 24'%3E%3Cpath d='ph:check'/%3E%3C/svg%3E");
-        background-image: url("data:image/svg+xml;utf8,%3Csvg viewBox='0 0 32 32' width='1em' height='1em' xmlns='http://www.w3.org/2000/svg' %3E%3Cpath fill='currentColor' d='M16 12.005a4 4 0 1 1-4 4a4.005 4.005 0 0 1 4-4m0-2a6 6 0 1 0 6 6a6 6 0 0 0-6-6M5.394 6.813L6.81 5.399l3.505 3.506L8.9 10.319zM2 15.005h5v2H2zm3.394 10.193L8.9 21.692l1.414 1.414l-3.505 3.506zM15 25.005h2v5h-2zm6.687-1.9l1.414-1.414l3.506 3.506l-1.414 1.414zm3.313-8.1h5v2h-5zm-3.313-6.101l3.506-3.506l1.414 1.414l-3.506 3.506zM15 2.005h2v5h-2z'/%3E%3C/svg%3E");
-      }
-      "
-    `)
+        ".icon {
+          background-image: url("data:image/svg+xml;utf8,%3Csvg width='1em' height='1em' xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' fill='currentcolor' viewBox='0 0 24 24'%3E%3Cpath d='ph%3Acheck'%2F%3E%3C%2Fsvg%3E");
+          background-image: url("data:image/svg+xml;utf8,%3Csvg width='1em' height='1em' xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' fill='%23fff' viewBox='0 0 24 24'%3E%3Cpath d='ph%3Acheck'%2F%3E%3C%2Fsvg%3E")
+            no-repeat;
+          background-image: url("data:image/svg+xml;utf8,%3Csvg width='1em' height='1em' xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' fill='%23ef4444' viewBox='0 0 24 24'%3E%3Cpath d='ph%3Acheck'%2F%3E%3C%2Fsvg%3E");
+          background-image: url("data:image/svg+xml;utf8,%3Csvg viewBox='0 0 32 32' width='1em' height='1em' xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' %3E%3Cpath fill='currentColor' d='M16 12.005a4 4 0 1 1-4 4a4.005 4.005 0 0 1 4-4m0-2a6 6 0 1 0 6 6a6 6 0 0 0-6-6M5.394 6.813L6.81 5.399l3.505 3.506L8.9 10.319zM2 15.005h5v2H2zm3.394 10.193L8.9 21.692l1.414 1.414l-3.505 3.506zM15 25.005h2v5h-2zm6.687-1.9l1.414-1.414l3.506 3.506l-1.414 1.414zm3.313-8.1h5v2h-5zm-3.313-6.101l3.506-3.506l1.414 1.414l-3.506 3.506zM15 2.005h2v5h-2z'%2F%3E%3C%2Fsvg%3E");
+        }
+        "
+      `)
     })
 
     it('icon() without extra properties', async () => {
@@ -1537,6 +1537,30 @@ describe('wind4', () => {
       await expect(transform(`.foo { color: theme('not.exists' #fff) }`)).rejects.toThrow('comma')
     })
 
+    it('keeps a body that appears inside an earlier one', async () => {
+      const result = await transform(
+        `.a {
+          @apply max-w-full w-full;
+        }
+        .b {
+          @apply min-h-0 h-0;
+        }`,
+      )
+
+      expect(result)
+        .toMatchInlineSnapshot(`
+          ".a {
+            max-width: 100%;
+            width: 100%;
+          }
+          .b {
+            min-height: calc(var(--spacing) * 0);
+            height: calc(var(--spacing) * 0);
+          }
+          "
+        `)
+    })
+
     it('border opacity', async () => {
       const result = await transform(
         `.btn {
@@ -1600,11 +1624,9 @@ describe('wind4', () => {
           inherits: false;
           initial-value: 0;
         }
-        .foo {
-          :where(& > :not(:last-child)) {
-            --un-space-y-reverse: 1;
-            border-style: dotted;
-          }
+        :where(.foo > :not(:last-child)) {
+          --un-space-y-reverse: 1;
+          border-style: dotted;
         }
         "
       `)
@@ -1700,6 +1722,7 @@ describe('wind4', () => {
         @property --un-ring-offset-color {
           syntax: "*";
           inherits: false;
+          initial-value: #fff;
         }
         @property --un-ring-offset-shadow {
           syntax: "*";

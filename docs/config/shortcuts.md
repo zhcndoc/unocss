@@ -27,12 +27,15 @@ shortcuts: {
 
 ```ts
 shortcuts: [
-  // 你仍然可以使用对象风格
+  // you could still have object style
   {
     btn: 'py-2 px-4 font-semibold rounded-lg shadow-md',
   },
-  // 动态快捷方式
-  [/^btn-(.*)$/, ([, c]) => `bg-${c}-400 text-${c}-100 py-2 px-4 rounded-lg`],
+  // dynamic shortcuts
+  [
+    /^btn-(.*)$/,
+    ([, c]) => `bg-${c}-400 text-${c}-100 py-2 px-4 rounded-lg`
+  ],
 ]
 ```
 

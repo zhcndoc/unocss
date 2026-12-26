@@ -156,6 +156,20 @@ outline: deep
 
 变种分隔符。
 
+### variantApplyOrder
+
+- **类型：** `'right-to-left' | 'left-to-right'`
+- **默认值：** `'right-to-left'`
+
+指定叠加的变体应用到工具类的顺序。
+
+- `'right-to-left'`：先将最右侧的变体应用于选择器，例如 `hover:*:p-2` 会生成 `.hover\:\*\:p-2 > *:hover`。
+- `'left-to-right'`：与 Tailwind CSS v4 一样，按照书写顺序应用变体，例如 `hover:*:p-2` 会生成 `.hover\:\*\:p-2:hover > *`。
+
+无论采用哪种顺序，规则注入的处理函数（`symbols.parent`、`symbols.variants` 等）都会先于工具类的变体应用。各个预设按其默认顺序设计，`presetWind4` 设为 `'left-to-right'`，而 `presetMini` 和 `presetWind3` 预期使用 `'right-to-left'`。
+
+预设和用户配置都可以设置此选项，用户配置的优先级更高。[`@unocss/preset-wind4`](/presets/wind4#variant-stacking-order) 会将其设为 `'left-to-right'`。
+
 ### extractorDefault
 
 - **类型:** `Extractor | null | false`

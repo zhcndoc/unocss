@@ -15,7 +15,10 @@ UnoCSS 的自动完成功能：`@unocss/autocomplete`。它嵌入在 <a href="/p
 
 ```ts
 rules: [
-  ['flex', { display: 'flex' }]
+  [
+    'flex',
+    { display: 'flex' }
+  ]
 ]
 ```
 

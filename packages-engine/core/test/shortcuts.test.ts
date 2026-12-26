@@ -24,17 +24,50 @@ describe('shortcuts', async () => {
         accent: 'text-cyan-800 bg-black',
         btn3: 'primary hover:(accent underline) focus:border',
       },
-      [/^button-(\d)$/, ([, d]) => [`px${(+d) * 3}`, `py${(+d) * 2}`]],
+      [
+        /^button-(\d)$/,
+        ([, d]) => [`px${(+d) * 3}`, `py${(+d) * 2}`],
+      ],
       ['bad-one', 'p2 unmatched'],
       ['transform-duplicated', 'translate-x-1 translate-y-2 scale-4 hover:scale-2 active:scale-x-4'],
       ['shortcut-hover-active-1', 'focus:bg-green-300 hover:bg-green-300 active:bg-green-300'],
       ['shortcut-hover-active-2', 'focus:bg-red-300 hover:bg-yellow-300 active:bg-blue-300'],
       ['loading', 'animate-spin duration-1000'],
-      ['shortcut-inline-body', ['p2', { margin: '3px' }]],
-      ['shortcut-only-inline-body', [{ margin: '3px' }, { padding: '0.5rem' }]],
-      ['shortcut-inline-mutiple-body', ['p2 fw-normal', { margin: '3px' }]],
-      ['shortcut-inline-mutiple-nest-body', ['p2 fw-normal btn', { margin: '3px' }]],
-      [/^shortcut-inline-dynamic-(\d)$/, ([,d]) => [`p${d} text-${d}px`, { margin: `${d}px` }]],
+      [
+        'shortcut-inline-body',
+        [
+          'p2',
+          { margin: '3px' },
+        ],
+      ],
+      [
+        'shortcut-only-inline-body',
+        [
+          { margin: '3px' },
+          { padding: '0.5rem' },
+        ],
+      ],
+      [
+        'shortcut-inline-mutiple-body',
+        [
+          'p2 fw-normal',
+          { margin: '3px' },
+        ],
+      ],
+      [
+        'shortcut-inline-mutiple-nest-body',
+        [
+          'p2 fw-normal btn',
+          { margin: '3px' },
+        ],
+      ],
+      [
+        /^shortcut-inline-dynamic-(\d)$/,
+        ([,d]) => [
+          `p${d} text-${d}px`,
+          { margin: `${d}px` },
+        ],
+      ],
       {
         'test': 'focus:text-green',
         'test-last': 'focus:text-blue',
@@ -49,16 +82,22 @@ describe('shortcuts', async () => {
       presetWind3(),
     ],
     rules: [
-      [/^with-no-merge$/, (_, ctx) => [
-        {
-          'no-merge': 1,
-          [ctx.symbols.shortcutsNoMerge]: true,
-        },
-        {
-          merged: 1,
-        },
-      ]],
-      ['merge-candidate', { merged: 1 }],
+      [
+        /^with-no-merge$/,
+        (_, ctx) => [
+          {
+            'no-merge': 1,
+            [ctx.symbols.shortcutsNoMerge]: true,
+          },
+          {
+            merged: 1,
+          },
+        ],
+      ],
+      [
+        'merge-candidate',
+        { merged: 1 },
+      ],
     ],
   })
 
@@ -257,6 +296,28 @@ describe('shortcuts', async () => {
   })
 
   it.each([
+    ['wind3', 'bg-gray-200 hover:bg-gray-300 active:bg-blue active:scale-95', presetWind3],
+    ['wind3', 'bg-gray-200 hover:bg-gray-300 hover:text-white active:bg-blue', presetWind3],
+    ['wind4', 'bg-gray-200 hover:bg-gray-300 active:bg-blue active:text-white', presetWind4],
+    ['wind4', 'bg-gray-200 hover:bg-gray-300 hover:text-white active:bg-blue', presetWind4],
+  ])('%s: a shortcut keeps base, hover, then active in variant order: %s', async (_, classes, preset) => {
+    const uno = await createGenerator({
+      presets: [
+        preset() as any,
+      ],
+      shortcuts: { btn: classes },
+    })
+    const { css } = await uno.generate('btn', { preflights: false })
+    const base = css.indexOf('.btn{')
+    const hover = css.indexOf('.btn:hover{')
+    const active = css.indexOf('.btn:active{')
+
+    expect(base).toBeGreaterThan(-1)
+    expect(hover).toBeGreaterThan(base)
+    expect(active).toBeGreaterThan(hover)
+  })
+
+  it.each([
     ['[&[aria-selected=true]]:(bg-red/oklab text-blue/oklab)', '[&[aria-selected=true]]:bg-red/oklab [&[aria-selected=true]]:text-blue/oklab'],
     ['hover:([&[aria-selected=true]]:bg-red/oklab text-blue/oklab)', 'hover:[&[aria-selected=true]]:bg-red/oklab hover:text-blue/oklab'],
     ['[&[aria-selected=true]]:(bg-accent/9/oklab text-accent-strong/oklab)', '[&[aria-selected=true]]:bg-accent/9/oklab [&[aria-selected=true]]:text-accent-strong/oklab'],
@@ -267,14 +328,79 @@ describe('shortcuts', async () => {
         'accent-strong': 'light-dark(#a64f4f, #cb7676)',
       },
     }
-    const uno = await createGenerator({ presets: [presetWind4() as any], theme, shortcuts: { button: grouped } })
-    const reference = await createGenerator({ presets: [presetWind4() as any], theme, shortcuts: { button: expanded } })
+    const uno = await createGenerator({
+      presets: [
+        presetWind4() as any,
+      ],
+      theme,
+      shortcuts: { button: grouped },
+    })
+    const reference = await createGenerator({
+      presets: [
+        presetWind4() as any,
+      ],
+      theme,
+      shortcuts: { button: expanded },
+    })
     const { css } = await uno.generate('button', { preflights: false })
     const { css: expected } = await reference.generate('button', { preflights: false })
     expect(css).toBe(expected)
     expect(css).toContain('[aria-selected=true]')
     expect(css).toContain('background-color:color-mix(in oklab,')
     expect(css).toMatch(/[;{]color:color-mix\(in oklab,/)
-    await prettier.format(css, { parser: 'css', plugins: [parserCSS] })
+    await prettier.format(css, {
+      parser: 'css',
+      plugins: [parserCSS],
+    })
+  })
+
+  it('distributes shortcut variants across comma-separated arbitrary variant selectors', async () => {
+    const unoWind4 = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+      shortcuts: {
+        someutil: 'bg-red hover:bg-blue',
+        pseudoel: 'before:content-["a"]',
+        darkutil: 'dark:bg-blue',
+      },
+    })
+
+    const { css: cssHover } = await unoWind4.generate('[&>p,&>span]:someutil', { preflights: false })
+    expect(cssHover).toContain('.\\[\\&\\>p\\,\\&\\>span\\]\\:someutil>p,.\\[\\&\\>p\\,\\&\\>span\\]\\:someutil>span{')
+    expect(cssHover).toContain('.\\[\\&\\>p\\,\\&\\>span\\]\\:someutil>p:hover,.\\[\\&\\>p\\,\\&\\>span\\]\\:someutil>span:hover{')
+
+    const { css: cssPseudo } = await unoWind4.generate('[&>p,&>span]:pseudoel', { preflights: false })
+    expect(cssPseudo).toContain('.\\[\\&\\>p\\,\\&\\>span\\]\\:pseudoel>p::before,.\\[\\&\\>p\\,\\&\\>span\\]\\:pseudoel>span::before{')
+
+    const { css: cssDark } = await unoWind4.generate('[&>p,&>span]:darkutil', { preflights: false })
+    expect(cssDark).toContain('.dark .\\[\\&\\>p\\,\\&\\>span\\]\\:darkutil>p,.dark .\\[\\&\\>p\\,\\&\\>span\\]\\:darkutil>span{')
+
+    const { css: cssGroup } = await unoWind4.generate('group-hover:[&>p,&>span]:group-focus:bg-blue', { preflights: false })
+    expect(cssGroup).toContain('.group:hover:focus .group-hover\\:\\[\\&\\>p\\,\\&\\>span\\]\\:group-focus\\:bg-blue>p,.group:hover:focus .group-hover\\:\\[\\&\\>p\\,\\&\\>span\\]\\:group-focus\\:bg-blue>span{')
+
+    const unoWind3 = await createGenerator({
+      presets: [
+        presetWind3(),
+      ],
+      shortcuts: {
+        someutil: 'bg-red hover:bg-blue',
+        pseudoel: 'before:content-["a"]',
+        darkutil: 'dark:bg-blue',
+        childutil: '*:bg-blue',
+      },
+    })
+
+    const { css: cssWind3Hover } = await unoWind3.generate('[&>p,&>span]:someutil', { preflights: false })
+    expect(cssWind3Hover).toContain('.\\[\\&\\>p\\,\\&\\>span\\]\\:someutil:hover>p,.\\[\\&\\>p\\,\\&\\>span\\]\\:someutil:hover>span{')
+
+    const { css: cssWind3Pseudo } = await unoWind3.generate('[&>p,&>span]:pseudoel', { preflights: false })
+    expect(cssWind3Pseudo).toContain('.\\[\\&\\>p\\,\\&\\>span\\]\\:pseudoel>p::before,.\\[\\&\\>p\\,\\&\\>span\\]\\:pseudoel>span::before{')
+
+    const { css: cssWind3Dark } = await unoWind3.generate('[&>p,&>span]:darkutil', { preflights: false })
+    expect(cssWind3Dark).toContain('.dark .\\[\\&\\>p\\,\\&\\>span\\]\\:darkutil>p,.dark .\\[\\&\\>p\\,\\&\\>span\\]\\:darkutil>span{')
+
+    const { css: cssWind3Child } = await unoWind3.generate('[&>p,&>span]:childutil', { preflights: false })
+    expect(cssWind3Child).toContain('.\\[\\&\\>p\\,\\&\\>span\\]\\:childutil>p > *,.\\[\\&\\>p\\,\\&\\>span\\]\\:childutil>span > *{')
   })
 })

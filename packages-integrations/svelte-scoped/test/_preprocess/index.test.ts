@@ -32,7 +32,10 @@ describe('transform', async () => {
       combine,
       classPrefix: 'uno-',
       hashSafelistClasses,
-    }, { ready: Promise.resolve(null as never), uno })
+    }, {
+      ready: Promise.resolve(null as never),
+      uno,
+    })
 
     let { code = '' } = await markup!({ content, filename: 'Foo.svelte' }) ?? {}
 
@@ -263,8 +266,10 @@ describe('transform', async () => {
       "<span
         class="uno-r4l94t foo {bar ? 'uno-ffvc5a' : 'uno-3h14cd boo'} {baz
           ? 'uno-br1nw8'
-          : ''}">Hello</span
+          : ''}"
       >
+        Hello
+      </span>
 
       <style>
         :global(.uno-3h14cd) {
@@ -416,7 +421,9 @@ describe('transform', async () => {
 
 describe('safelist shortcut handling', async () => {
   const uno = await createGenerator({
-    presets: [presetWind3()],
+    presets: [
+      presetWind3(),
+    ],
     shortcuts: [
       { btn: 'px-4 py-2 font-bold' },
     ],
@@ -428,7 +435,10 @@ describe('safelist shortcut handling', async () => {
       combine,
       classPrefix: 'uno-',
       hashSafelistClasses,
-    }, { ready: Promise.resolve(null as never), uno })
+    }, {
+      ready: Promise.resolve(null as never),
+      uno,
+    })
 
     const { code = '' } = await markup!({ content, filename: 'Foo.svelte' }) ?? {}
 

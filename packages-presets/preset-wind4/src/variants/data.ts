@@ -1,6 +1,6 @@
 import type { Variant, VariantContext, VariantObject } from '@unocss/core'
 import type { Theme } from '../theme'
-import { variantGetParameter } from '@unocss/rule-utils'
+import { quoteAttributeValue, variantGetParameter } from '@unocss/rule-utils'
 import { h } from '../utils'
 
 /**
@@ -12,16 +12,26 @@ function matchDataAttribute(prefix: string, matcher: string, ctx: Readonly<Varia
   const variant = variantGetParameter(`${prefix}${negated ? 'not-' : ''}data-`, matcher, ctx.generator.config.separators)
   if (variant) {
     const [match, rest, label] = variant
-    const dataAttribute = h.bracket(match, ctx.theme) ?? ctx.theme.data?.[match] ?? ''
+    // a bare name that is not in `theme.data` is a boolean attribute, like Tailwind v4's `data-active:`
+    const dataAttribute = quoteAttributeValue(h.bracket(match, ctx.theme) ?? ctx.theme.data?.[match] ?? (/^[a-z][\w-]*$/i.test(match)
+      ? match
+      : ''))
     if (dataAttribute) {
       const selector = `[data-${dataAttribute}]`
-      return [negated ? `:not(${selector})` : selector, rest, label]
+      return [
+        negated
+          ? `:not(${selector})`
+          : selector,
+        rest,
+        label,
+      ]
     }
   }
 }
 
 export const variantDataAttribute: VariantObject<Theme> = {
   name: 'data',
+  matchHint: { startChars: 'dn', includes: 'data-' },
   match(matcher, ctx) {
     const variant = matchDataAttribute('', matcher, ctx)
     if (variant) {
@@ -38,13 +48,18 @@ export const variantDataAttribute: VariantObject<Theme> = {
 function taggedData(tagName: string): Variant<Theme> {
   return {
     name: `${tagName}-data`,
+    matchHint: { prefix: `${tagName}-`, includes: 'data-' },
     match(matcher, ctx) {
       const variant = matchDataAttribute(`${tagName}-`, matcher, ctx)
       if (variant) {
         const [selector, rest, label] = variant
         const tagSelectorMap: Record<string, string> = {
-          group: `&:is(:where(.group${label ? `\\/${label}` : ''})${selector} *)`,
-          peer: `&:is(:where(.peer${label ? `\\/${label}` : ''})${selector} ~ *)`,
+          group: `&:is(:where(.group${label
+            ? `\\/${label}`
+            : ''})${selector} *)`,
+          peer: `&:is(:where(.peer${label
+            ? `\\/${label}`
+            : ''})${selector} ~ *)`,
           previous: `:where(*${selector} + &)`,
           parent: `:where(*${selector} > &)`,
           has: `&:has(*${selector})`,
@@ -55,7 +70,9 @@ function taggedData(tagName: string): Variant<Theme> {
           matcher: rest,
           handle: (input, next) => next({
             ...input,
-            parent: `${input.parent ? `${input.parent} $$ ` : ''}${input.selector}`,
+            parent: `${input.parent
+              ? `${input.parent} $$ `
+              : ''}${input.selector}`,
             selector: tagSelectorMap[tagName],
           }),
         }

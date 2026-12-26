@@ -44,6 +44,10 @@ export interface RuntimeOptions {
    */
   cloakAttribute?: string
   /**
+   * Content Security Policy nonce for generated style elements
+   */
+  nonce?: string
+  /**
    * Callback to modify config
    */
   configResolved?: (config: UserConfig, defaults: UserConfigDefaults) => void
@@ -170,9 +174,13 @@ export default async function init(inlineConfig: RuntimeOptions = {}): Promise<v
       rootElement.appendChild(styleElement)
       return
     }
-    runtimeOptions.inject ? runtimeOptions.inject(styleElement) : html().prepend(styleElement)
+    runtimeOptions.inject
+      ? runtimeOptions.inject(styleElement)
+      : html().prepend(styleElement)
   }
-  const rootElement = () => runtimeOptions.rootElement ? runtimeOptions.rootElement() : defaultDocument.body
+  const rootElement = () => runtimeOptions.rootElement
+    ? runtimeOptions.rootElement()
+    : defaultDocument.body
   const styleElements = new Map<string, HTMLStyleElement>()
 
   let paused = true
@@ -214,6 +222,8 @@ export default async function init(inlineConfig: RuntimeOptions = {}): Promise<v
 
     if (!styleElement) {
       styleElement = defaultDocument.createElement('style')
+      if (runtimeOptions.nonce != null)
+        styleElement.nonce = runtimeOptions.nonce
       styleElement.setAttribute('data-unocss-runtime-layer', layer)
       styleElements.set(layer, styleElement)
 
@@ -238,7 +248,10 @@ export default async function init(inlineConfig: RuntimeOptions = {}): Promise<v
     const result = await uno.generate(currentToken)
 
     result.layers.reduce((previous: string | undefined, current) => {
-      getStyleElement(current, previous).innerHTML = result.getLayer(current) ?? ''
+      const el = getStyleElement(current, previous)
+      const css = result.getLayer(current) ?? ''
+      if (el.textContent !== css)
+        el.textContent = css
       return current
     }, undefined)
 
@@ -307,7 +320,9 @@ export default async function init(inlineConfig: RuntimeOptions = {}): Promise<v
           return
         if (mutation.attributeName !== cloakAttribute) {
           const attrs = Array.from(target.attributes)
-            .map(i => i.value ? `${i.name}="${i.value}"` : i.name)
+            .map(i => i.value
+              ? `${i.name}="${i.value}"`
+              : i.name)
             .join(' ')
           const tag = `<${target.tagName.toLowerCase()} ${attrs}>`
           await extract(tag)
@@ -321,7 +336,9 @@ export default async function init(inlineConfig: RuntimeOptions = {}): Promise<v
   function observe() {
     if (observing)
       return
-    const target = runtimeOptions.observer?.target ? runtimeOptions.observer.target() : rootElement()
+    const target = runtimeOptions.observer?.target
+      ? runtimeOptions.observer.target()
+      : rootElement()
     if (!target)
       return
     mutationObserver.observe(target, {

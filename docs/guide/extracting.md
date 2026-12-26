@@ -54,7 +54,7 @@ export default defineConfig({
 指定列表会**替换**该选项的默认值，而不是在默认值基础上追加；空列表则会移除过滤器对应的一侧：
 
 | 配置                       | 行为                                                                                       |
-| -------------------------- | ------------------------------------------------------------------------------------------ |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | 未设置 `pipeline`          | 使用默认的 `include` 和默认的 `exclude`（`cssIdRE`）                                       |
 | `include: ['src/**/*.ts']` | 替换默认的 `include`：仅扫描 `.ts` 文件，不再扫描 `.vue` 文件                              |
 | `exclude: [/\.spec\.ts$/]` | 替换默认的 `exclude`：默认不再排除 CSS 文件，但它们仍不匹配 `include`                      |
@@ -67,16 +67,16 @@ export default defineConfig({
 使用默认匹配模式时，`src/` 下的文件处理结果如下：
 
 | 配置                            | `.vue` | `.ts` | `.css` | `.spec.ts` | 虚拟模块 |
-| ------------------------------- | :----: | :---: | :----: | :--------: | :------: |
+| ------------------------------- | :----: | :---: | :----: | :--------: | :-----: |
 | 默认配置                        |   ✓    |   ✗   |   ✗    |     ✗      |    ✗     |
-| `include: []`                   |   ✓    |   ✓   |   ✗    |     ✓      |    ✗     |
-| `include: [], exclude: []`      |   ✓    |   ✓   |   ✓    |     ✓      |    ✗     |
-| `include: ['src/**/*.ts']`      |   ✗    |   ✓   |   ✗    |     ✓      |    ✗     |
+| `include: []`                   |   ✓    |   ✓   |   ✗    |     ✓      |    ✗    |
+| `include: [], exclude: []`      |   ✓    |   ✓   |   ✓    |     ✓      |    ✗    |
+| `include: ['src/**/*.ts']`      |   ✗    |   ✓   |   ✗    |     ✓      |    ✗    |
 | 上述配置 + `exclude: []`        |   ✗    |   ✓   |   ✗    |     ✓      |    ✗     |
-| `exclude: [/\.spec\.ts$/]`      |   ✓    |   ✗   |   ✗    |     ✗      |    ✗     |
-| `include: [/\.vue$/, /\.css$/]` |   ✓    |   ✗   |   ✗    |     ✗      |    ✗     |
+| `exclude: [/\.spec\.ts$/]`      |   ✓    |   ✗   |   ✗    |     ✗      |    ✗    |
+| `include: [/\.vue$/, /\.css$/]` |   ✓    |   ✗   |   ✗    |     ✗      |    ✗    |
 | 上述配置 + `exclude: []`        |   ✓    |   ✗   |   ✓    |     ✗      |    ✗     |
-| `pipeline: false`               |   ✗    |   ✗   |   ✗    |     ✗      |    ✗     |
+| `pipeline: false`               |   ✗    |   ✗   |   ✗    |     ✗      |    ✗    |
 
 `include: []` 并不表示“什么都不扫描”，而是移除 `include` 限制，仍由默认的 `exclude` 决定扫描范围。`exclude: []` 本身不会添加文件，只会移除默认的 CSS 排除规则，因此文件仍须匹配 `include`。
 
@@ -218,7 +218,15 @@ const classes = {
 
 ### 黑名单
 
-类似于 `safelist`，你也可以配置 `blocklist` 以排除一些工具的生成。这对于排除一些提取的误报非常有用。与 `safelist` 不同，`blocklist` 同时接受字符串以进行精确匹配和正则表达式以进行模式匹配。
+和 `safelist` 一样，你也可以配置 `blocklist` 来阻止生成某些工具类。这有助于排除提取时的误匹配。
+
+在多人协作的大型项目中，同样的效果可以用不同的工具类语法写出。例如，不同开发者可能分别使用 `border`、`border-1` 或 `b` 来生成同样的 CSS。这会在样式表里产生重复规则，给代码评审带来不一致，也会增大 CSS 产物。借助 `blocklist`，你可以**在整个代码库中统一使用一种标准写法**，阻止冗长或不规范的写法，并提示开发者使用推荐的形式。配合 `@unocss/eslint-plugin`，它可以自动执行样式规范，将工具类限制在设计系统的令牌范围内，强制使用最短的别名，并禁止任意值，让大型项目的 CSS 体积和代码风格保持一致。
+
+#### 匹配器类型 {#matcher-types}
+
+`blocklist` 支持三种匹配器：
+
+**字符串** — 精确匹配：
 
 ```ts [uno.config.ts]
 blocklist: [
@@ -226,8 +234,6 @@ blocklist: [
   'tab', // 精确匹配并阻止 tab
 ]
 ```
-
-这将排除 `p-1` 以及 `p-2`、`p-3`、`p-4` 的生成。
 
 **正则表达式** — 模式匹配（使用 `.test()`）：
 
@@ -253,14 +259,20 @@ blocklist: [
 
 ```ts [uno.config.ts]
 blocklist: [
-  // 静态消息
-  [/^border$/, { message: '请使用更短的 "b"' }],
+  // static message
+  [
+    /^border$/,
+    { message: 'use shorter "b"' }
+  ],
 
-  // 动态消息 — 接收被阻止的选择器
-  [/^border(?:-[btrlxy])?$/, {
-    // 例如 "border-y" → '请使用更短的 "b-y"'
-    message: v => `请使用更短的 "${v.replace(/^border/, 'b')}"`
-  }],
+  // dynamic message — receives the blocked selector
+  [
+    /^border(?:-[btrlxy])?$/,
+    {
+    // e.g. "border-y" → 'use shorter "b-y"'
+      message: v => `use shorter "${v.replace(/^border/, 'b')}"`
+    }
+  ],
 ]
 ```
 
@@ -309,25 +321,43 @@ interface BlocklistMeta {
 ```ts [uno.config.ts]
 blocklist: [
   // "border" → "b", "border-t" → "b-t"
-  [/^border(?:-[btrlxy])?$/, {
-    message: v => `请使用更短的 "${v.replace(/^border/, 'b')}"`
-  }],
+  [
+    /^border(?:-[btrlxy])?$/,
+    {
+      message: v => `use shorter "${v.replace(/^border/, 'b')}"`
+    }
+  ],
 
   // "opacity-50" → "op-50"
   // "backdrop-opacity-50" → "backdrop-op-50"
-  [/^(?:backdrop-)?opacity-(.+)$/, {
-    message: v => `请使用更短的 "${v.replace(/opacity-/, 'op-')}"`
-  }],
+  [
+    /^(?:backdrop-)?opacity-(.+)$/,
+    {
+      message: v => `use shorter "${v.replace(/opacity-/, 'op-')}"`
+    }
+  ],
 
   // "whitespace-nowrap" → "ws-nowrap"
-  [/^whitespace-.+$/, {
-    message: v => `请使用更短的 "${v.replace(/^whitespace-/, 'ws-')}"`
-  }],
+  [
+    /^whitespace-.+$/,
+    {
+      message: v => `use shorter "${v.replace(/^whitespace-/, 'ws-')}"`
+    }
+  ],
 
-  // 简单的静态别名非常适合一一替换
-  [/^flex-grow$/, { message: '请使用更短的 "grow"' }],
-  [/^flex-shrink$/, { message: '请使用更短的 "shrink"' }],
-  [/^inline-block$/, { message: '请使用更短的 "i-block"' }], // 你也可以指向自定义快捷方式
+  // simple static aliases work well for one-to-one replacements
+  [
+    /^flex-grow$/,
+    { message: 'use shorter "grow"' }
+  ],
+  [
+    /^flex-shrink$/,
+    { message: 'use shorter "shrink"' }
+  ],
+  [
+    /^inline-block$/,
+    { message: 'use shorter "i-block"' }
+  ], // you can point to your custom shortcuts as well
 ]
 ```
 
@@ -339,19 +369,25 @@ blocklist: [
 ```ts [uno.config.ts]
 import { theme } from './my-design-system'
 
-// 辅助函数，将对象的键连接成正则表达式的或匹配
+// Helper to join object keys into a regex alternation
 const keys = (obj: Record<string, any>) => Object.keys(obj).join('|')
 
 blocklist: [
-  // 仅允许设计系统中定义的字体系列
-  [new RegExp(`^font-(?!(?:${keys(theme.fontFamily)}|\\$)$).+$`), {
-    message: `请使用设计系统字体系列：${Object.keys(theme.fontFamily).join(', ')}`
-  }],
+  // Only allow font families defined in the design system
+  [
+    new RegExp(`^font-(?!(?:${keys(theme.fontFamily)}|\\$)$).+$`),
+    {
+      message: `use design system font families: ${Object.keys(theme.fontFamily).join(', ')}`
+    }
+  ],
 
-  // 仅允许设计系统中定义的阴影值
-  [new RegExp(`^shadow-(?!(?:${keys(theme.boxShadow)}|\\$)).+$`), {
-    message: `只允许使用设计系统的阴影值。`
-  }],
+  // Only allow shadow values from the design system
+  [
+    new RegExp(`^shadow-(?!(?:${keys(theme.boxShadow)}|\\$)).+$`),
+    {
+      message: `only design system shadow values are allowed.`
+    }
+  ],
 ]
 ```
 
@@ -368,16 +404,21 @@ blocklist: [
   // "mt-16px" → "mt-4"
   // "p-[8px]" → "p-2"
   // "w-2rem" → "w-8"
-  [/^.+-\[?[\d.]+(?:px|rem)\]?$/, {
-    message: (s) => {
-      // 由于 message() 只接受匹配的选择器字符串，而不接受正则表达式，
-      // 所以需要再次匹配以提取捕获组
-      const m = s.match(/\[?(?<v>[\d.]+)(?<u>px|rem)\]?$/)!
-      const { v, u } = m.groups!
-      const scale = u === 'rem' ? +v * 4 : +v / 4
-      return `请使用间距刻度值：${s.slice(0, -m[0].length)}${scale}`
+  [
+    /^.+-\[?[\d.]+(?:px|rem)\]?$/,
+    {
+      message: (s) => {
+      // since message() only receives the matched selector string, not the regex
+      // we have to match it again to extract capture groups from the blocklist matcher
+        const m = s.match(/\[?(?<v>[\d.]+)(?<u>px|rem)\]?$/)!
+        const { v, u } = m.groups!
+        const scale = u === 'rem'
+          ? +v * 4
+          : +v / 4
+        return `use spacing scale value: ${s.slice(0, -m[0].length)}${scale}`
+      }
     }
-  }],
+  ],
 ]
 ```
 
@@ -388,17 +429,23 @@ UnoCSS 的任意值括号 `[...]` 经常不必要，当值本身已经合法时�
 ```ts [uno.config.ts]
 blocklist: [
   // "w-[50%]" → "w-50%"
-  [/^(w|h|min-[wh]|max-[wh]|top|right|bottom|left)-\[\d+%\]$/, {
-    message: (v) => {
-      const value = v.match(/\[(\d+%)\]/)?.[1] || ''
-      return `请使用更简短的 ${v.replace(/-\[\d+%\]/, `-${value}`)}`
+  [
+    /^(w|h|min-[wh]|max-[wh]|top|right|bottom|left)-\[\d+%\]$/,
+    {
+      message: (v) => {
+        const value = v.match(/\[(\d+%)\]/)?.[1] || ''
+        return `use shorter ${v.replace(/-\[\d+%\]/, `-${value}`)}`
+      }
     }
-  }],
+  ],
 
   // "outline-[#ff0000]" → "outline-#ff0000"
-  [/^[a-z-]+-\[#[0-9a-fA-F]{3,6}\]$/, {
-    message: v => `请使用更简短的 ${v.replace(/\[#/, '#').replace(/\]/, '')}`
-  }],
+  [
+    /^[a-z-]+-\[#[0-9a-fA-F]{3,6}\]$/,
+    {
+      message: v => `use shorter ${v.replace(/\[#/, '#').replace(/\]/, '')}`
+    }
+  ],
 ]
 ```
 
@@ -408,27 +455,37 @@ blocklist: [
 
 ```ts [uno.config.ts]
 blocklist: [
-  // 防止冗余断点 — 如果 "sm" 等于 0，则它总是生效
-  // 在移动优先响应设计中应避免指定
-  [/^sm:/, {
-    message: v => `sm: 断点是冗余的，请使用 "${v.replace(/^sm:/, '')}"`
-  }],
-
-  // 强制使用分离的工具类，而非斜杠不透明度标记。
-  // 分离的工具类更可能重用，帮助减少最终 CSS 包大小
-  // "bg-red-500/50" → "bg-red-500 bg-op-50"
-  [/^(c|bg)-.+\/\d+$/, {
-    message: '请使用分离的透明度类代替斜杠标记（例如 "bg-red bg-op-50"）。'
-  }],
-
-  // 将简写拆解为可重用的独立属性。
-  // 同理，分离工具类有助于减少 CSS 包大小
-  // "size-4" → "w-4 h-4"
-  [/^size-(.+)$/, {
-    message: (v) => {
-      const size = v.match(/^size-(.+)$/)?.[1]
-      return `请使用 "w-${size} h-${size}" 来独立控制`
+  // Prevent redundant breakpoint — if "sm" equals 0, it's always active
+  // in mobile-first responsive design and should not be specified
+  [
+    /^sm:/,
+    {
+      message: v => `sm: breakpoint is redundant, use "${v.replace(/^sm:/, '')}"`
     }
-  }],
+  ],
+
+  // Force separate utility classes instead of slash opacity notation.
+  // Separate utilities have a higher chance of reuse than slashed combinations,
+  // which helps reduce the resulting CSS bundle size
+  // "bg-red-500/50" → "bg-red-500 bg-op-50"
+  [
+    /^(c|bg)-.+\/\d+$/,
+    {
+      message: 'use separate opacity class instead of slash notation (e.g., "bg-red bg-op-50").'
+    }
+  ],
+
+  // Decompose shorthands into reusable individual properties.
+  // Same principle — separate utilities reduce CSS bundle size
+  // "size-4" → "w-4 h-4"
+  [
+    /^size-(.+)$/,
+    {
+      message: (v) => {
+        const size = v.match(/^size-(.+)$/)?.[1]
+        return `use "w-${size} h-${size}" for independent control`
+      }
+    }
+  ],
 ]
 ```

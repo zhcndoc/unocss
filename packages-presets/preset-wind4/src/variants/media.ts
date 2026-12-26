@@ -7,6 +7,7 @@ export const variantNoscript: VariantObject = variantParentMatcher('noscript', '
 
 export const variantScripting: VariantObject<Theme> = {
   name: 'scripting',
+  matchHint: { prefix: 'script' },
   match(matcher, ctx) {
     const variant = variantGetParameter(['script-', 'scripting-'], matcher, ctx.generator.config.separators)
     if (variant) {
@@ -18,7 +19,9 @@ export const variantScripting: VariantObject<Theme> = {
           matcher: rest,
           handle: (input, next) => next({
             ...input,
-            parent: `${input.parent ? `${input.parent} $$ ` : ''}@media (scripting: ${match})`,
+            parent: `${input.parent
+              ? `${input.parent} $$ `
+              : ''}@media (scripting: ${match})`,
           }),
         }
       }
@@ -32,6 +35,7 @@ export const variantPrint = variantParentMatcher('print', '@media print') as Var
 
 export const variantCustomMedia: VariantObject<Theme> = {
   name: 'media',
+  matchHint: { prefix: 'media-' },
   match(matcher, ctx) {
     const variant = variantGetParameter('media-', matcher, ctx.generator.config.separators)
     if (variant) {
@@ -46,7 +50,9 @@ export const variantCustomMedia: VariantObject<Theme> = {
           matcher: rest,
           handle: (input, next) => next({
             ...input,
-            parent: `${input.parent ? `${input.parent} $$ ` : ''}@media ${media}`,
+            parent: `${input.parent
+              ? `${input.parent} $$ `
+              : ''}@media ${media}`,
           }),
         }
       }
@@ -73,4 +79,17 @@ export const variantOrientations: Variant<Theme>[] = [
 
 export const variantForcedColors: Variant<Theme>[] = [
   variantParentMatcher('forced-colors', '@media (forced-colors: active)'),
+]
+
+export const variantInvertedColors: Variant<Theme>[] = [
+  variantParentMatcher('inverted-colors', '@media (inverted-colors: inverted)'),
+]
+
+export const variantPointers: Variant<Theme>[] = [
+  variantParentMatcher('pointer-none', '@media (pointer: none)'),
+  variantParentMatcher('pointer-coarse', '@media (pointer: coarse)'),
+  variantParentMatcher('pointer-fine', '@media (pointer: fine)'),
+  variantParentMatcher('any-pointer-none', '@media (any-pointer: none)'),
+  variantParentMatcher('any-pointer-coarse', '@media (any-pointer: coarse)'),
+  variantParentMatcher('any-pointer-fine', '@media (any-pointer: fine)'),
 ]

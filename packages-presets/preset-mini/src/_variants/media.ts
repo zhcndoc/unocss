@@ -6,6 +6,7 @@ export const variantPrint: VariantObject = variantParentMatcher('print', '@media
 
 export const variantCustomMedia: VariantObject = {
   name: 'media',
+  matchHint: { prefix: 'media-' },
   match(matcher, ctx: VariantContext<Theme>) {
     const variant = variantGetParameter('media-', matcher, ctx.generator.config.separators)
     if (variant) {
@@ -20,7 +21,9 @@ export const variantCustomMedia: VariantObject = {
           matcher: rest,
           handle: (input, next) => next({
             ...input,
-            parent: `${input.parent ? `${input.parent} $$ ` : ''}@media ${media}`,
+            parent: `${input.parent
+              ? `${input.parent} $$ `
+              : ''}@media ${media}`,
           }),
         }
       }

@@ -13,7 +13,10 @@ description: 为 UnoCSS 编写自定义规则非常简单。
 
 ```ts
 rules: [
-  ['m-1', { margin: '0.25rem' }],
+  [
+    'm-1',
+    { margin: '0.25rem' }
+  ],
 ]
 ```
 
@@ -29,9 +32,14 @@ rules: [
 >
 > ```ts
 > rules: [
->   ['font-bold', { 'font-weight': 700 }],
+>   [
+>     'font-bold',
+>     { 'font-weight': 700 }
+>   ],
 > ]
 > ```
+
+<a id="dynamic-rules"></a>
 
 ## 动态规则
 
@@ -39,9 +47,15 @@ rules: [
 
 ```ts
 rules: [
-  [/^m-(\d+)$/, ([, d]) => ({ margin: `${d / 4}rem` })],
-  // 你可以从第二个参数中获取丰富的上下文信息，如 `theme`、`symbols` 等。
-  [/^p-(\d+)$/, (match, ctx) => ({ padding: `${match[1] / 4}rem` })],
+  [
+    /^m-(\d+)$/,
+    ([, d]) => ({ margin: `${d / 4}rem` })
+  ],
+  // You can get rich context information from the second argument, such as `theme`, `symbols`, etc.
+  [
+    /^p-(\d+)$/,
+    (match, ctx) => ({ padding: `${match[1] / 4}rem` })
+  ],
 ]
 ```
 
@@ -76,12 +90,15 @@ rules: [
 
 ```ts
 rules: [
-  [/^h-(\d+)dvh$/, ([_, d]) => {
-    return [
-      ['height', `${d}vh`],
-      ['height', `${d}dvh`],
-    ]
-  }],
+  [
+    /^h-(\d+)dvh$/,
+    ([_, d]) => {
+      return [
+        ['height', `${d}vh`],
+        ['height', `${d}dvh`],
+      ]
+    }
+  ],
 ]
 ```
 
@@ -105,24 +122,34 @@ rules: [
 import { symbols } from '@unocss/core'
 
 rules: [
-  ['grid', {
-    [symbols.parent]: '@supports (display: grid)',
-    display: 'grid',
-  }],
+  [
+    'grid',
+    {
+      [symbols.parent]: '@supports (display: grid)',
+      display: 'grid',
+    }
+  ],
 ]
 ```
 
 ```ts [Dynamic Rules]
 rules: [
-  [/^grid$/, ([, d], { symbols }) => {
-    return {
-      [symbols.parent]: '@supports (display: grid)',
-      display: 'grid',
+  [
+    /^grid$/,
+    ([, d], { symbols }) => {
+      return {
+        [symbols.parent]: '@supports (display: grid)',
+        display: 'grid',
+      }
     }
-  }],
+  ],
 ]
 ```
 
+:::
+
+:::info
+只有在尚不存在 `grid` 静态规则时，上述两段代码才等价。`preset-mini` 等预设已经将 `grid` 定义为静态规则。由于优先匹配静态规则，在使用默认预设时，动态规则永远不会处理 `grid`，详见[优先匹配静态规则](#static-rules-are-matched-first)。
 :::
 
 将生成：
@@ -142,7 +169,7 @@ rules: [
 ### 可用符号
 
 | 符号                       | 描述                                                                                                     |
-| -------------------------- | -------------------------------------------------------------------------------------------------------- |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | `symbols.parent`           | 生成 CSS 规则的父包装器（例如 `@supports`、`@media` 等）                                               |
 | `symbols.selector`         | 用于修改生成 CSS 规则选择器的函数（见下面示例）                                                       |
 | `symbols.layer`            | 设置生成 CSS 规则的 UnoCSS 层级（可以是字符串、函数或正则匹配）                                        |
@@ -162,29 +189,35 @@ rules: [
 
 ```ts [Static Rules]
 rules: [
-  ['button-red', [
-    { background: 'red' },
-    {
-      [symbols.selector]: selector => `${selector}:hover`,
-      // https://developer.mozilla.org/en-US/docs/Web/CSS/color_value/color-mix
-      background: `color-mix(in srgb, red 90%, black)`
-    },
-  ]],
+  [
+    'button-red',
+    [
+      { background: 'red' },
+      {
+        [symbols.selector]: selector => `${selector}:hover`,
+        // https://developer.mozilla.org/en-US/docs/Web/CSS/color_value/color-mix
+        background: `color-mix(in srgb, red 90%, black)`
+      },
+    ]
+  ],
 ]
 ```
 
 ```ts [Dynamic Rules]
 rules: [
-  [/^button-(.*)$/, function* ([, color], { symbols }) {
-    yield {
-      background: color
+  [
+    /^button-(.*)$/,
+    function* ([, color], { symbols }) {
+      yield {
+        background: color
+      }
+      yield {
+        [symbols.selector]: selector => `${selector}:hover`,
+        // https://developer.mozilla.org/en-US/docs/Web/CSS/color_value/color-mix
+        background: `color-mix(in srgb, ${color} 90%, black)`
+      }
     }
-    yield {
-      [symbols.selector]: selector => `${selector}:hover`,
-      // https://developer.mozilla.org/en-US/docs/Web/CSS/color_value/color-mix
-      background: `color-mix(in srgb, ${color} 90%, black)`
-    }
-  }],
+  ],
 ]
 ```
 
@@ -204,7 +237,7 @@ rules: [
 ## 完全控制的规则
 
 ::: tip
-这是一个高级功能，在大多数情况下不需要。
+这是一项高级功能，大多数情况下都不需要使用。
 :::
 
 当你确实需要一些未被 [动态规则](#dynamic-rules) 和 [变体](/config/variants) 组合覆盖的高级规则时，UnoCSS 还提供了一种让你完全控制生成 CSS 的方式。
@@ -216,35 +249,38 @@ import { defineConfig, toEscapedSelector as e } from 'unocss'
 
 export default defineConfig({
   rules: [
-    [/^custom-(.+)$/, ([, name], { rawSelector, currentSelector, variantHandlers, theme }) => {
-      // 丢弃不匹配的规则
-      if (name.includes('something'))
-        return
+    [
+      /^custom-(.+)$/,
+      ([, name], { rawSelector, currentSelector, variantHandlers, theme }) => {
+      // discard mismatched rules
+        if (name.includes('something'))
+          return
 
-      // 如果你想，可以禁用此规则的变体
-      if (variantHandlers.length)
-        return
-      const selector = e(rawSelector)
-      // 返回一个字符串而不是一个对象
-      return `
+        // if you want, you can disable the variants for this rule
+        if (variantHandlers.length)
+          return
+        const selector = e(rawSelector)
+        // return a string instead of an object
+        return `
 ${selector} {
   font-size: ${theme.fontSize.sm};
 }
-/* 你可以有多个规则 */
+/* you can have multiple rules */
 ${selector}::after {
   content: 'after';
 }
 .foo > ${selector} {
   color: red;
 }
-/* 或者媒体查询 */
+/* or media queries */
 @media (min-width: ${theme.breakpoints.sm}) {
   ${selector} {
     font-size: ${theme.fontSize.sm};
   }
 }
 `
-    }],
+      }
+    ],
   ],
 })
 ```
@@ -263,9 +299,11 @@ ${selector}::after {
 import { symbols } from '@unocss/core'
 
 rules: [
-  ['custom-red', {
-    // symbols.body 不需要用 `{}` 包裹样式
-    [symbols.body]: `
+  [
+    'custom-red',
+    {
+    // symbols.body doesn't need `{}` wrapping the styles
+      [symbols.body]: `
       font-size: 1rem;
       &::after {
         content: 'after';
@@ -274,16 +312,19 @@ rules: [
         color: red;
       }
     `,
-    [symbols.selector]: selector => `:is(${selector})`,
-  }]
+      [symbols.selector]: selector => `:is(${selector})`,
+    }
+  ]
 ]
 ```
 
 ```ts [Dynamic Rules]
 rules: [
-  [/^custom-(.+)$/, ([_, c], { symbols }) => {
-    return {
-      [symbols.body]: `
+  [
+    /^custom-(.+)$/,
+    ([_, c], { symbols }) => {
+      return {
+        [symbols.body]: `
         font-size: 1rem;
         &::after {
           content: 'after';
@@ -292,9 +333,10 @@ rules: [
           color: ${c};
         }
       `,
-      [symbols.selector]: selector => `:is(${selector})`,
+        [symbols.selector]: selector => `:is(${selector})`,
+      }
     }
-  }]
+  ]
 ]
 ```
 
@@ -319,6 +361,28 @@ rules: [
 UnoCSS 在生成的 CSS 中会遵循你定义规则的顺序，后定义的规则优先级更高。
 
 使用动态规则时，可能会匹配多个 token。默认情况下，同一动态规则匹配的输出在该组内会按字母顺序排序。
+
+### 优先匹配静态规则 {#static-rules-are-matched-first}
+
+为了快速查找，UnoCSS 会先匹配静态规则（包括预设提供的内置规则），再匹配动态规则。如果某个 token 已经匹配静态规则，就不会再查找动态规则。
+
+这意味着自定义动态规则（正则表达式）**不会**覆盖现有的内置静态规则。内置的 `grid` 仍由静态规则处理，动态规则仅适用于没有对应静态规则的 token，例如 `grid2`。
+
+```ts
+rules: [
+  [
+    /^grid(\d*)$/,
+    ([, d], { symbols }) => {
+      return {
+        [symbols.parent]: '@supports (display: grid)',
+        display: 'grid',
+      }
+    }
+  ],
+]
+```
+
+要替换内置静态规则，请先从合并后的配置中移除该静态规则，再添加自己的规则（例如，过滤包含该规则的预设所提供的规则，或不使用该预设）。
 
 ## 规则合并
 

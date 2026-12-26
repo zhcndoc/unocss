@@ -60,19 +60,47 @@ export async function getGenerator(configPath?: string, id?: string) {
   const cacheKey = getCacheKey(configPath, id)
   let promise = promises.get(cacheKey)
   if (!promise) {
-    promise = _getGenerator(configPath, id)
+    promise = _getGenerator(configPath, id).catch((error) => {
+      if (promises.get(cacheKey) === promise)
+        promises.delete(cacheKey)
+      throw error
+    })
     promises.set(cacheKey, promise)
   }
   return await promise
 }
 
 export function setGenerator(generator: Awaited<UnoGenerator<any>>, configPath?: string | undefined) {
-  const cacheKey = configPath ? `config:${configPath}` : `cwd:${process.cwd()}`
+  const cacheKey = configPath
+    ? `config:${configPath}`
+    : `cwd:${process.cwd()}`
   promises.set(cacheKey, Promise.resolve(generator))
 }
 
 async function actionSort(configPath: string | undefined, classes: string, id?: string) {
   return await sortRules(classes, await getGenerator(configPath, id))
+}
+
+async function actionSortAttributify(configPath: string | undefined, name: string, classes: string, id?: string): Promise<string | undefined> {
+  const uno = await getGenerator(configPath, id)
+
+  if (!uno.config.details)
+    uno.config.details = true
+
+  const sorted: Array<[number, string]> = []
+  for (const token of classes.trim().split(/\s+/).filter(Boolean)) {
+    const parsed = await uno.parseToken(`[${name}~="${token}"]`)
+    if (!parsed?.length)
+      return
+
+    const variantRank = (parsed[0][5]?.variantHandlers?.length || 0) * 100_000
+    sorted.push([parsed[0][0] + variantRank, token])
+  }
+
+  return sorted
+    .sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1]))
+    .map(([, token]) => token)
+    .join(' ')
 }
 
 async function actionAttributifyPrefix(configPath: string | undefined, id?: string): Promise<string> {
@@ -86,13 +114,17 @@ async function actionBlocklist(configPath: string | undefined, classes: string, 
   const blocked = new Map<string, BlocklistMeta | undefined>()
 
   const extracted = await uno.applyExtractors(classes, id)
-  const values = [...extracted.values()]
+  const values = [
+    ...extracted.values(),
+  ]
 
   const getMeta = (raw: string, meta?: BlocklistMeta) => {
     return meta?.message
       ? {
           ...meta,
-          message: typeof meta.message === 'function' ? meta.message(raw) : meta.message,
+          message: typeof meta.message === 'function'
+            ? meta.message(raw)
+            : meta.message,
         }
       : meta
   }
@@ -123,6 +155,7 @@ async function actionBlocklist(configPath: string | undefined, classes: string, 
 }
 
 export function runAsync(configPath: string | undefined, action: 'sort', classes: string, id?: string): Promise<string>
+export function runAsync(configPath: string | undefined, action: 'sort-attributify', name: string, classes: string, id?: string): Promise<string | undefined>
 export function runAsync(configPath: string | undefined, action: 'attributify-prefix', id?: string): Promise<string>
 export function runAsync(configPath: string | undefined, action: 'blocklist', classes: string, id?: string): Promise<[string, BlocklistMeta | undefined][]>
 export async function runAsync(configPath: string | undefined, action: string, ...args: any[]): Promise<any> {
@@ -130,6 +163,9 @@ export async function runAsync(configPath: string | undefined, action: string, .
     case 'sort':
       // @ts-expect-error cast
       return actionSort(configPath, ...args)
+    case 'sort-attributify':
+      // @ts-expect-error cast
+      return actionSortAttributify(configPath, ...args)
     case 'attributify-prefix':
       return actionAttributifyPrefix(configPath, ...args)
     case 'blocklist':
@@ -139,6 +175,7 @@ export async function runAsync(configPath: string | undefined, action: string, .
 }
 
 export function run(configPath: string | undefined, action: 'sort', classes: string, id?: string): string
+export function run(configPath: string | undefined, action: 'sort-attributify', name: string, classes: string, id?: string): string | undefined
 export function run(configPath: string | undefined, action: 'attributify-prefix', id?: string): string
 export function run(configPath: string | undefined, action: 'blocklist', classes: string, id?: string): [string, BlocklistMeta | undefined][]
 export function run(configPath: string | undefined, action: string, ...args: any[]): any {

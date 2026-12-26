@@ -6,6 +6,7 @@ import { LAYER_PREFLIGHTS } from '@unocss/core'
 import { createPipelineFilter } from '#integration/context'
 import { defaultPipelineExclude } from '#integration/defaults'
 import { getHash } from '#integration/hash'
+import { stripExtractIgnored } from '#integration/utils'
 import { fromViteVirtualId, toViteClientPath, toViteVirtualId } from '../virtual'
 
 const GLOBAL_LAYER_ORDER_ID = 'virtual:unocss-vue-scoped-layers.css'
@@ -44,8 +45,10 @@ export function VueScopedPlugin(ctx: UnocssPluginContext): Plugin {
 
   function resolveGlobalLayers() {
     const { preflights } = ctx.uno.config
-    return sortLayerNames([...new Set((preflights ?? [])
-      .map(p => p.layer ?? LAYER_PREFLIGHTS))])
+    return sortLayerNames([
+      ...new Set((preflights ?? [])
+        .map(p => p.layer ?? LAYER_PREFLIGHTS)),
+    ])
   }
 
   // Declare the full layer order up front. Each generated SFC otherwise emits
@@ -61,7 +64,9 @@ export function VueScopedPlugin(ctx: UnocssPluginContext): Plugin {
         const alias = typeof outputToCssLayers === 'object'
           ? outputToCssLayers.cssLayerName?.(layer)
           : layer
-        return alias === null ? null : alias ?? layer
+        return alias === null
+          ? null
+          : alias ?? layer
       })
       .filter((layer): layer is string => !!layer)
     return aliases.length
@@ -76,12 +81,20 @@ export function VueScopedPlugin(ctx: UnocssPluginContext): Plugin {
 
     await ctx.flushTasks()
     const { getLayers } = await ctx.uno.generate(ctx.tokens)
-    return [layerOrder, getLayers(globalLayers)].filter(Boolean).join('\n')
+    return [
+      layerOrder,
+      getLayers(globalLayers),
+    ].filter(Boolean).join('\n')
   }
 
   function sendDevUpdate(server: ViteDevServer, module: ModuleNode) {
     const timestamp = Date.now()
-    const paths = [...new Set([module.url, toViteClientPath(module.url)])]
+    const paths = [
+      ...new Set([
+        module.url,
+        toViteClientPath(module.url),
+      ]),
+    ]
     server.ws.send({
       type: 'update',
       updates: paths.map(path => ({
@@ -157,7 +170,7 @@ export function VueScopedPlugin(ctx: UnocssPluginContext): Plugin {
     // Keep the shared token set in sync so that the global preflight layers
     // (e.g. on-demand theme variables) can be generated from every SFC.
     ctx.tasks.push(ctx.extract(code, id))
-    const { getLayers } = await ctx.uno.generate(code)
+    const { getLayers } = await ctx.uno.generate(stripExtractIgnored(code, id))
     const styleId = `${SCOPED_STYLE_PREFIX}${getHash(id, 12)}.css`
     const css = getLayers(undefined, globalLayers)
     const hash = getHash(css)
@@ -199,7 +212,10 @@ export function VueScopedPlugin(ctx: UnocssPluginContext): Plugin {
             // replaces the default; an empty list is a real list.
             config.content?.pipeline?.include || [/\.vue$/],
             config.content?.pipeline?.exclude || defaultPipelineExclude,
-            [viteConfig.root, process.cwd()],
+            [
+              viteConfig.root,
+              process.cwd(),
+            ],
           )
     },
     transformIndexHtml: {
@@ -208,12 +224,14 @@ export function VueScopedPlugin(ctx: UnocssPluginContext): Plugin {
         if (isServe) {
           if (!globalLayers.length && !resolveLayerOrder())
             return
-          return [{
-            tag: 'script',
-            attrs: { type: 'module' },
-            children: `import ${JSON.stringify(DEV_GLOBAL_STYLES_ID)};`,
-            injectTo: 'head',
-          }]
+          return [
+            {
+              tag: 'script',
+              attrs: { type: 'module' },
+              children: `import ${JSON.stringify(DEV_GLOBAL_STYLES_ID)};`,
+              injectTo: 'head',
+            },
+          ]
         }
 
         const imports = [
@@ -222,14 +240,16 @@ export function VueScopedPlugin(ctx: UnocssPluginContext): Plugin {
         ].filter(Boolean)
         if (!imports.length)
           return
-        return [{
-          tag: 'script',
-          attrs: { type: 'module' },
-          children: imports
-            .map(id => `import ${id};`)
-            .join(''),
-          injectTo: 'head',
-        }]
+        return [
+          {
+            tag: 'script',
+            attrs: { type: 'module' },
+            children: imports
+              .map(id => `import ${id};`)
+              .join(''),
+            injectTo: 'head',
+          },
+        ]
       },
     },
     resolveId(id) {

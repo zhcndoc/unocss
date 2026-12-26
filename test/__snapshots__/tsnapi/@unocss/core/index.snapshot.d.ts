@@ -37,6 +37,8 @@ export interface CliOptions {
 export interface ConfigBase<Theme extends object = object> {
   rules?: Rule<Theme>[];
   separators?: Arrayable<string>;
+  variantApplyOrder?: 'right-to-left' | 'left-to-right';
+  cssVarShorthand?: boolean;
   variants?: Variant<Theme>[];
   shortcuts?: UserShortcuts<Theme>;
   blocklist?: BlocklistRule[];
@@ -150,6 +152,13 @@ export interface HighlightAnnotation {
   length: number;
   className: string;
 }
+export interface MatchHint {
+  startChars?: string;
+  prefix?: string;
+  includes?: string;
+  includesAny?: string[];
+  requiresSeparator?: boolean;
+}
 export interface OutputCssLayersOptions {
   cssLayerName?: (_: string) => string | undefined | null;
   allLayers?: boolean;
@@ -180,7 +189,7 @@ export interface Replacement {
   end: number;
   replacement: string;
 }
-export interface ResolvedConfig<Theme extends object = object> extends Omit<RequiredByKey<UserConfig<Theme>, 'mergeSelectors' | 'theme' | 'rules' | 'variants' | 'layers' | 'extractors' | 'blocklist' | 'safelist' | 'preflights' | 'sortLayers'>, 'rules' | 'shortcuts' | 'autocomplete' | 'presets'> {
+export interface ResolvedConfig<Theme extends object = object> extends Omit<RequiredByKey<UserConfig<Theme>, 'mergeSelectors' | 'theme' | 'rules' | 'variants' | 'layers' | 'extractors' | 'blocklist' | 'safelist' | 'preflights' | 'sortLayers' | 'variantApplyOrder'>, 'rules' | 'shortcuts' | 'autocomplete' | 'presets'> {
   presets: Preset<Theme>[];
   shortcuts: Shortcut<Theme>[];
   variants: VariantObject<Theme>[];
@@ -304,6 +313,9 @@ export interface VariantContext<Theme extends object = object> {
   generator: UnoGenerator<Theme>;
   theme: Theme;
 }
+export interface VariantGroupOptions {
+  cssVarShorthand?: boolean;
+}
 export interface VariantHandler {
   handle?: (_: VariantHandlerContext, _: (_: VariantHandlerContext) => VariantHandlerContext) => VariantHandlerContext;
   matcher?: string;
@@ -324,6 +336,7 @@ export interface VariantHandlerContext {
   layer?: string;
   sort?: number;
   noMerge?: boolean;
+  application?: object;
 }
 export interface VariantObject<Theme extends object = object> {
   name?: string;
@@ -331,6 +344,7 @@ export interface VariantObject<Theme extends object = object> {
   order?: number;
   multiPass?: boolean;
   autocomplete?: Arrayable<AutoCompleteFunction | AutoCompleteTemplate>;
+  matchHint?: MatchHint;
 }
 // #endregion
 
@@ -430,14 +444,15 @@ export declare function clone<T>(_: T): T;
 export declare function collapseVariantGroup(_: string, _: string[]): string;
 export declare function createGenerator<Theme extends object = object>(_?: UserConfig<Theme>, _?: UserConfigDefaults<Theme>): Promise<UnoGenerator<Theme>>;
 export declare function createNanoEvents<Events extends EventsMap = DefaultEvents>(): Emitter<Events>;
+export declare function defaultSortLayers(_: string[]): string[];
 export declare function definePreset<Options extends object | undefined = undefined, Theme extends object = object>(_: PresetFactory<Theme, Options>): PresetFactory<Theme, Options>;
 export declare function definePreset<Options extends object | undefined = undefined, Theme extends object = object>(_: PresetFactoryAwaitable<Theme, Options>): PresetFactoryAwaitable<Theme, Options>;
 export declare function definePreset<Theme extends object = object>(_: Preset<Theme>): Preset<Theme>;
 export declare function entriesToCss(_?: CSSEntries): string;
 export declare function escapeRegExp(_: string): string;
 export declare function escapeSelector(_: string): string;
-export declare function expandVariantGroup(_: string, _?: string[], _?: number): string;
-export declare function expandVariantGroup(_: MagicString, _?: string[], _?: number): MagicString;
+export declare function expandVariantGroup(_: string, _?: string[], _?: number, _?: VariantGroupOptions): string;
+export declare function expandVariantGroup(_: MagicString, _?: string[], _?: number, _?: VariantGroupOptions): MagicString;
 export declare function hasScopePlaceholder(_: string): boolean;
 export declare function isAttributifySelector(_: string): RegExpMatchArray | null;
 export declare function isCountableSet<T = string>(_: any): value is CountableSet<T>;
@@ -455,7 +470,7 @@ export declare function normalizeCSSEntries(_: string | CSSEntriesInput | CSSObj
 export declare function normalizeCSSValues(_: CSSValueInput | string | (CSSValueInput | string)[]): (string | CSSEntries)[];
 export declare function normalizeVariant(_: Variant<any>): VariantObject<any>;
 export declare function notNull<T>(_: T | null | undefined): value is T;
-export declare function parseVariantGroup(_: string | MagicString, _?: string[], _?: number): {
+export declare function parseVariantGroup(_: string | MagicString, _?: string[], _?: number, _?: VariantGroupOptions): {
   prefixes: string[];
   hasChanged: boolean;
   groupsByOffset: Map<number, VariantGroup>;
@@ -526,18 +541,36 @@ declare class UnoGeneratorInternal<Theme extends object = object> {
   getParentOrder(_: string): number | undefined;
   getActivatedRules(): ReadonlySet<Rule<Theme>>;
   getCachedTokens(_: string): string[];
+  peekToken(_: string): readonly StringifiedUtil<Theme>[] | null | undefined;
   getCachedAliases(_: string): string[] | undefined;
   blockTokens(_: Iterable<string>): void;
   invalidateToken(_: string): void;
   parseToken(_: string, _?: string): Promise<StringifiedUtil<Theme>[] | undefined | null>;
   generate(_: string | Set<string> | CountableSet<string> | string[], _?: GenerateOptions<false>): Promise<GenerateResult<Set<string>>>;
   generate(_: string | Set<string> | CountableSet<string> | string[], _?: GenerateOptions<true>): Promise<GenerateResult<Map<string, ExtendedTokenInfo<Theme>>>>;
+  findMatchingShortcut(_: string): boolean;
+  parsePlainUtilSyncOrAsync(_: string, _: string, _: string | undefined): [(ParsedUtil | RawUtil)[], RuleContext<Theme>] | undefined | Promise<[(ParsedUtil | RawUtil)[], RuleContext<Theme>] | undefined>;
+  private finishVariantHandler;
+  private matchVariantLoopAsync;
+  private matchVariantLoop;
+  matchVariantsFast(_: string, _?: string): readonly VariantMatchedResult<Theme>[] | null | Promise<readonly VariantMatchedResult<Theme>[] | null>;
+  matchVariantsSyncOrAsync(_: string, _?: string): readonly VariantMatchedResult<Theme>[] | Promise<readonly VariantMatchedResult<Theme>[]>;
   matchVariants(_: string, _?: string): Promise<readonly VariantMatchedResult<Theme>[]>;
+  private runPostprocess;
   private applyVariants;
   constructCustomCSS(_: Readonly<RuleContext<Theme>>, _: CSSObject | CSSEntries, _?: string): string;
+  parseUtilSyncOrAsync(_: string | VariantMatchedResult<Theme>, _: RuleContext<Theme>, _?: boolean, _?: string | string[] | undefined): (ParsedUtil | RawUtil)[] | undefined | Promise<(ParsedUtil | RawUtil)[] | undefined>;
+  private parseUtilVariants;
+  private parseSingleUtil;
+  private resolveAsyncRuleResult;
+  private continueDynamicCompiledAsync;
+  private continueDynamicFallbackAsync;
   parseUtil(_: string | VariantMatchedResult<Theme>, _: RuleContext<Theme>, _?: boolean, _?: string | string[] | undefined): Promise<(ParsedUtil | RawUtil)[] | undefined>;
   private resolveCSSResult;
   stringifyUtil(_?: ParsedUtil | RawUtil, _?: RuleContext<Theme>): StringifiedUtil<Theme>[] | undefined;
+  expandShortcutSyncOrAsync(_: string, _: RuleContext<Theme>, _?: number, _?: boolean): [(string | ShortcutInlineValue)[], RuleMeta | undefined] | undefined | Promise<[(string | ShortcutInlineValue)[], RuleMeta | undefined] | undefined>;
+  private finishExpandShortcut;
+  private expandShortcutAsync;
   expandShortcut(_: string, _: RuleContext<Theme>, _?: number, _?: boolean): Promise<[(string | ShortcutInlineValue)[], RuleMeta | undefined] | undefined>;
   stringifyShortcuts(_: VariantMatchedResult<Theme>, _: RuleContext<Theme>, _: (string | ShortcutInlineValue)[], _?: RuleMeta): Promise<StringifiedUtil<Theme>[] | undefined>;
   isBlocked(_: string): boolean;

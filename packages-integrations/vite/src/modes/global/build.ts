@@ -1,4 +1,5 @@
 import type { GenerateResult, UnocssPluginContext } from '@unocss/core'
+import type { FSWatcher } from 'chokidar'
 import type { Plugin, ResolvedConfig, Rollup } from 'vite'
 import type { VitePluginConfig } from '../../types'
 import { Buffer } from 'node:buffer'
@@ -12,6 +13,15 @@ import { applyTransformers } from '#integration/transformers'
 import { getPath } from '#integration/utils'
 import { MESSAGE_UNOCSS_ENTRY_NOT_FOUND } from './shared'
 
+function getCssTransformOptions(id: string) {
+  return {
+    moduleType: 'css',
+    rawId: id,
+    attributes: {},
+    phase: 'evaluation',
+  } as const
+}
+
 export function GlobalModeBuildPlugin(ctx: UnocssPluginContext<VitePluginConfig>): Plugin[] {
   const { ready, extract, tokens, filter, getConfig, tasks, flushTasks } = ctx
   const vfsLayers = new Map<string, Map<string, string>>()
@@ -19,6 +29,8 @@ export function GlobalModeBuildPlugin(ctx: UnocssPluginContext<VitePluginConfig>
   const resolveContexts = new Map<string, Rollup.PluginContext>()
   const unocssImporters = new Set<string>()
   let viteConfig: ResolvedConfig
+  const contentWatchers = new Set<FSWatcher>()
+  let isClosed = false
 
   // use maps to differentiate multiple build. using outDir as key
   const cssPostPlugins = new Map<string | undefined, Plugin | undefined>()
@@ -35,7 +47,7 @@ export function GlobalModeBuildPlugin(ctx: UnocssPluginContext<VitePluginConfig>
       ? cssPlugin.transform.handler
       : cssPlugin.transform!
     // @ts-expect-error without this context absolute assets will throw an error
-    const result = await cssPluginTransformHandler.call(ctx, css, id)
+    const result = await cssPluginTransformHandler.call(ctx, css, id, getCssTransformOptions(id))
     if (!result)
       return css
     if (typeof result === 'string')
@@ -103,9 +115,11 @@ export function GlobalModeBuildPlugin(ctx: UnocssPluginContext<VitePluginConfig>
             if (!modules)
               vfsLayers.set(layer, modules = new Map())
             const query = entry.slice(getPath(entry).length)
-            if (modules.has(query)) {
-              this.warn(`[unocss] ${JSON.stringify(id)} is being imported multiple times in different files, using the first occurrence: ${JSON.stringify(modules.get(query))}`)
-              return modules.get(query)
+            const existing = modules.get(query)
+            if (existing) {
+              if (existing !== entry)
+                this.warn(`[unocss] ${JSON.stringify(id)} is being imported multiple times in different files, using the first occurrence: ${JSON.stringify(existing)}`)
+              return existing
             }
             modules.set(query, entry)
             resolveContexts.set(entry, this)
@@ -122,7 +136,9 @@ export function GlobalModeBuildPlugin(ctx: UnocssPluginContext<VitePluginConfig>
             this.error(`[unocss] layer ${JSON.stringify(id)} is imported but not being resolved before, it might be an internal bug of UnoCSS`)
           }
           // Keep the module identity after Vite embeds its placeholder in JS.
-          const placeholder = /[?&]inline\b/.test(id) ? Buffer.from(id).toString('base64url') : layer
+          const placeholder = /[?&]inline\b/.test(id)
+            ? Buffer.from(id).toString('base64url')
+            : layer
           return {
             code: getLayerPlaceholder(placeholder),
             map: null,
@@ -192,7 +208,23 @@ export function GlobalModeBuildPlugin(ctx: UnocssPluginContext<VitePluginConfig>
         viteConfig = config
       },
       buildStart() {
-        tasks.push(setupContentExtractor(ctx, viteConfig.mode !== 'test' && viteConfig.command === 'serve'))
+        isClosed = false
+        tasks.push(setupContentExtractor(
+          ctx,
+          viteConfig.mode !== 'test' && viteConfig.command === 'serve',
+          (watcher) => {
+            if (isClosed) {
+              watcher.close()
+              return
+            }
+            contentWatchers.add(watcher)
+          },
+        ))
+      },
+      async closeBundle() {
+        isClosed = true
+        await Promise.all([...contentWatchers].map(watcher => watcher.close()))
+        contentWatchers.clear()
       },
     },
     {
@@ -230,7 +262,10 @@ export function GlobalModeBuildPlugin(ctx: UnocssPluginContext<VitePluginConfig>
           const getCss = async (id: string, layer: string) => {
             if (!processedCss.has(id)) {
               const layerContent = layer === LAYER_MARK_ALL
-                ? result.getLayers(undefined, [LAYER_IMPORTS, ...vfsLayers.keys()])
+                ? result.getLayers(undefined, [
+                    LAYER_IMPORTS,
+                    ...vfsLayers.keys(),
+                  ])
                 : result.getLayer(layer) || ''
               let css = await applyCssTransform(
                 layerContent,
@@ -240,9 +275,11 @@ export function GlobalModeBuildPlugin(ctx: UnocssPluginContext<VitePluginConfig>
                 resolveContexts.get(id) || this,
               )
               if (cssPostTransformHandler) {
-                const transformed = await cssPostTransformHandler.call(this as Rollup.TransformPluginContext, css, id)
+                const transformed = await cssPostTransformHandler.call(this as Rollup.TransformPluginContext, css, id, getCssTransformOptions(id))
                 if (/[?&]inline\b/.test(id)) {
-                  const code = typeof transformed === 'string' ? transformed : transformed?.code?.toString()
+                  const code = typeof transformed === 'string'
+                    ? transformed
+                    : transformed?.code?.toString()
                   const exported = code && this.parse(code).body.find(node => node.type === 'ExportDefaultDeclaration')
                   if (!exported || exported.declaration.type !== 'Literal' || typeof exported.declaration.value !== 'string')
                     this.error('[unocss] vite:css-post did not return an inline CSS string')
@@ -289,7 +326,11 @@ export function GlobalModeBuildPlugin(ctx: UnocssPluginContext<VitePluginConfig>
           if ((await getConfig() as VitePluginConfig).checkImport) {
             this.warn(MESSAGE_UNOCSS_ENTRY_NOT_FOUND)
           }
+          return
         }
+        // Generating here keeps generation side effects, like preset-web-fonts
+        // downloading local fonts into `public/`, ahead of Vite's public dir copy
+        await generateAll()
       },
     },
   ]

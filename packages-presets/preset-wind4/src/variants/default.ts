@@ -2,7 +2,7 @@ import type { Variant } from '@unocss/core'
 import type { PresetWind4Options } from '..'
 import type { Theme } from '../theme'
 import { variantAria, variantTaggedAriaAttributes } from './aria'
-import { variantBreakpoints } from './breakpoints'
+import { variantBreakpoints, variantMinBreakpoints } from './breakpoints'
 import { variantChildren } from './children'
 import { variantCombinators, variantSvgCombinators } from './combinators'
 import { variantContainerQuery } from './container'
@@ -11,7 +11,7 @@ import { variantDataAttribute, variantTaggedDataAttributes } from './data'
 import { variantLanguageDirections } from './directions'
 import { variantImportant } from './important'
 import { variantInert } from './inert'
-import { variantContrasts, variantCustomMedia, variantForcedColors, variantMotions, variantNoscript, variantOrientations, variantPrint, variantScripting } from './media'
+import { variantContrasts, variantCustomMedia, variantForcedColors, variantInvertedColors, variantMotions, variantNoscript, variantOrientations, variantPointers, variantPrint, variantScripting } from './media'
 import {
   variantCssLayer,
   variantImplicitGroup,
@@ -48,6 +48,10 @@ export function variants(options: PresetWind4Options): Variant<Theme>[] {
     ...variantMotions,
     ...variantOrientations,
     ...variantForcedColors,
+    ...variantInvertedColors,
+    ...variantPointers,
+    variantContainerQuery,
+    variantMinBreakpoints(),
     variantBreakpoints(),
     ...variantCombinators,
     ...variantSvgCombinators,
@@ -65,7 +69,6 @@ export function variants(options: PresetWind4Options): Variant<Theme>[] {
     ...variantChildren,
     variantInert,
 
-    variantContainerQuery,
     variantVariables,
     ...variantTaggedDataAttributes,
     ...variantTaggedAriaAttributes,

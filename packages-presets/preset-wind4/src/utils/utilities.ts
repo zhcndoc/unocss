@@ -48,17 +48,30 @@ export function directionSize(
 
       if (v != null && !Number.isNaN(v)) {
         trackTheme(theme, 'spacing')
-        return map[direction].map(i => [formatter(property, i), `calc(var(--spacing) * ${isNegative ? '-' : ''}${v})`])
+        return map[direction].map(i => [
+          formatter(property, i),
+          `calc(var(--spacing) * ${isNegative ? '-' : ''}${v})`,
+        ])
       }
       else if (theme.spacing && size in theme.spacing) {
         trackTheme(theme, 'spacing', size)
-        return map[direction].map(i => [formatter(property, i), isNegative ? `calc(var(--${escapeSelector(`spacing-${size}`)}) * -1)` : `var(--${escapeSelector(`spacing-${size}`)})`])
+        return map[direction].map(i => [
+          formatter(property, i),
+          isNegative
+            ? `calc(var(--${escapeSelector(`spacing-${size}`)}) * -1)`
+            : `var(--${escapeSelector(`spacing-${size}`)})`,
+        ])
       }
 
-      v = h.bracket.cssvar.global.auto.fraction.rem(isNegative ? `-${size}` : size, theme)
+      v = h.bracket.cssvar.global.auto.fraction.rem(isNegative
+        ? `-${size}`
+        : size, theme)
 
       if (v != null) {
-        return map[direction].map(i => [formatter(property, i), v])
+        return map[direction].map(i => [
+          formatter(property, i),
+          v,
+        ])
       }
     }
   }) as DynamicMatcher<Theme>
@@ -100,6 +113,8 @@ export function splitShorthand(body: string, type: string) {
  */
 export function parseColor(body: string, theme: Theme) {
   let split
+  // `(color:--foo)` is the Tailwind v4 shorthand of `[color:--foo]`, keep the hint with its variable
+  body = body.replace(/^\(color:(--[^()]+)\)/i, '[color:$1]')
   // Group by brackets so a `[color:...]` type hint is not split on its own colon.
   const [front, ...rest] = getStringComponents(body, ['/', ':'], 3, '[', ']') ?? []
 
@@ -248,7 +263,9 @@ export function colorCSSGenerator(
     return
 
   const { color, keys, alpha, modifier } = data
-  const rawColorComment = ctx?.generator.config.envMode === 'dev' && color ? ` /* ${color} */` : ''
+  const rawColorComment = ctx?.generator.config.envMode === 'dev' && color
+    ? ` /* ${color} */`
+    : ''
   const css: CSSObject = {}
 
   if (color) {
@@ -276,7 +293,9 @@ export function colorCSSGenerator(
     }
 
     const alphaKey = `--un-${varName}-opacity`
-    const value = (keys && !isCSSVar && !isSpecial) ? generateThemeVariable('colors', keys) : color
+    const value = (keys && !isCSSVar && !isSpecial)
+      ? generateThemeVariable('colors', keys)
+      : color
     let method = modifier ?? (keys ? 'in srgb' : 'in oklab')
     if (!method.startsWith('in ') && !method.startsWith('var(')) {
       method = `in ${method}`
@@ -289,8 +308,15 @@ export function colorCSSGenerator(
       if (keys && !isCSSVar && ctx?.theme) {
         trackTheme(ctx.theme, `colors`, keys)
         if (!modifier) {
-          const colorValue = ['shadow', 'inset-shadow', 'text-shadow', 'drop-shadow'].includes(varName)
-            ? `${alpha ? `color-mix(in oklab, ${value} ${alpha}, transparent)` : `${value}`} var(${alphaKey})`
+          const colorValue = [
+            'shadow',
+            'inset-shadow',
+            'text-shadow',
+            'drop-shadow',
+          ].includes(varName)
+            ? `${alpha
+              ? `color-mix(in oklab, ${value} ${alpha}, transparent)`
+              : `${value}`} var(${alphaKey})`
             : `${value} ${alpha ?? `var(${alphaKey})`}`
           result.push({
             [symbols.parent]: '@supports (color: color-mix(in lab, red, red))',
@@ -322,7 +348,7 @@ export function colorResolver(property: string, varName: string) {
 
 export function colorableShadows(shadows: string | string[], colorVar: string, alpha?: string) {
   const colored = []
-  shadows = toArray(shadows)
+  shadows = toArray(shadows).flatMap(shadow => getStringComponents(shadow, ',', Infinity)?.map(part => part.trim()) ?? [shadow])
   for (let i = 0; i < shadows.length; i++) {
     // shadow values are between 3 to 6 terms including color
     const components = getStringComponents(shadows[i], ' ', 6)
@@ -348,13 +374,13 @@ export function colorableShadows(shadows: string | string[], colorVar: string, a
       if (color)
         colorVarValue = colorToString(color)
     }
-    else if (lastComp && lastComp.startsWith('var(')) {
-      const color = components.pop()
-      if (color)
-        colorVarValue = color
+    else if (lastComp && (lastComp.startsWith('var(') || /^[a-z]+$/i.test(lastComp))) {
+      colorVarValue = components.pop()!
     }
 
-    colored.push(`${isInset ? 'inset ' : ''}${components.join(' ')} var(${colorVar}, ${alpha ? `oklab(from ${colorVarValue} l a b / ${alpha})` : colorVarValue})`)
+    colored.push(`${isInset ? 'inset ' : ''}${components.join(' ')} var(${colorVar}, ${alpha
+      ? `oklab(from ${colorVarValue} l a b / ${alpha})`
+      : colorVarValue})`)
   }
 
   return colored
@@ -378,7 +404,10 @@ export function resolveVerticalBreakpoints(context: Readonly<VariantContext<Them
 
 // #region Global static & defineProperty
 export function makeGlobalStaticRules(prefix: string, property?: string): StaticRule[] {
-  return globalKeywords.map(keyword => [`${prefix}-${keyword}`, { [property ?? prefix]: keyword }])
+  return globalKeywords.map(keyword => [
+    `${prefix}-${keyword}`,
+    { [property ?? prefix]: keyword },
+  ])
 }
 
 export function defineProperty(
@@ -396,8 +425,11 @@ export function defineProperty(
     [symbols.noMerge]: true,
     [symbols.noScope]: true,
     [symbols.variants]: (_handlers, ctx) => {
-      if (ctx?.theme)
-        trackProperty(ctx.theme, property, initialValue ? String(initialValue) : 'initial')
+      if (ctx?.theme) {
+        trackProperty(ctx.theme, property, initialValue
+          ? String(initialValue)
+          : 'initial')
+      }
       return [
         {
           parent: '',
@@ -424,7 +456,9 @@ export function isSize(str: string) {
 }
 
 export function camelize(str: string) {
-  return str.replace(/-(\w)/g, (_, c) => c ? c.toUpperCase() : '')
+  return str.replace(/-(\w)/g, (_, c) => c
+    ? c.toUpperCase()
+    : '')
 }
 
 export function hyphenate(str: string) {

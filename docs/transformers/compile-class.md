@@ -95,7 +95,7 @@ import { transformerCompileClass } from 'unocss'
 
 ## 选项
 
-你可以通过选项配置触发字符串和编译类的前缀。有关详细信息，请参考 [类型定义](https://github.com/unocss/unocss/blob/main/packages-presets/transformer-compile-class/src/index.ts#L4)。
+你可以通过选项配置编译类名的触发字符串和前缀。详情请参阅[类型定义](https://github.com/unocss/unocss/blob/main/packages-presets/transformer-compile-class/src/index.ts#L4)。
 
 ## 工具支持
 

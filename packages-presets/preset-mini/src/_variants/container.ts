@@ -4,6 +4,7 @@ import { h, variantGetParameter } from '../utils'
 
 export const variantContainerQuery: VariantObject = {
   name: '@',
+  matchHint: { startChars: '@' },
   match(matcher, ctx: VariantContext<Theme>) {
     if (matcher.startsWith('@container'))
       return
@@ -30,7 +31,11 @@ export const variantContainerQuery: VariantObject = {
           matcher: rest,
           handle: (input, next) => next({
             ...input,
-            parent: `${input.parent ? `${input.parent} $$ ` : ''}@container${label ? ` ${label} ` : ' '}(min-width: ${container})`,
+            parent: `${input.parent
+              ? `${input.parent} $$ `
+              : ''}@container${label
+              ? ` ${label} `
+              : ' '}(min-width: ${container})`,
             parentOrder: order,
           }),
         }

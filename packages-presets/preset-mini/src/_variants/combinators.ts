@@ -4,6 +4,7 @@ import { h, variantGetBracket } from '../utils'
 function scopeMatcher(name: string, combinator: string): VariantObject {
   return {
     name: `combinator:${name}`,
+    matchHint: { prefix: name },
     match(matcher, ctx) {
       if (!matcher.startsWith(name))
         return
@@ -13,7 +14,10 @@ function scopeMatcher(name: string, combinator: string): VariantObject {
       if (!body) {
         for (const separator of separators) {
           if (matcher.startsWith(`${name}${separator}`)) {
-            body = ['', matcher.slice(name.length + separator.length)]
+            body = [
+              '',
+              matcher.slice(name.length + separator.length),
+            ]
             break
           }
         }

@@ -12,7 +12,7 @@ export default defineConfig({
 })
 ```
 
-默认情况下，[extractorSplit](https://github.com/unocss/unocss/blob/main/packages-engine/core/src/extractors/split.ts) 将始终应用，它会将源代码拆分为标记并直接提供给引擎。
+默认情况下始终会应用 [extractorSplit](https://github.com/unocss/unocss/blob/main/packages-engine/core/src/extractors/split.ts)，它会将源代码拆分为 token 并直接传给引擎。
 
 要覆盖默认提取器，可以使用 `extractorDefault` 选项。
 

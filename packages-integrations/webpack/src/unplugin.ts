@@ -1,4 +1,5 @@
 import type { UserConfigDefaults } from '@unocss/core'
+import type { FSWatcher } from 'chokidar'
 import type { Buffer } from 'node:buffer'
 import type { ResolvedUnpluginOptions, UnpluginOptions } from 'unplugin'
 import type { WebpackPluginOptions } from '.'
@@ -30,7 +31,9 @@ const BINARY_ASSET_RE = /\.(?:png|jpe?g|gif|webp|svg|ico|woff2?|ttf|eot|otf|avif
 export function unplugin<Theme extends object>(configOrPath?: WebpackPluginOptions<Theme> | string, defaults?: UserConfigDefaults) {
   return createUnplugin(() => {
     const ctx = createContext<WebpackPluginOptions>(configOrPath as any, {
-      envMode: process.env.NODE_ENV === 'development' ? 'dev' : 'build',
+      envMode: process.env.NODE_ENV === 'development'
+        ? 'dev'
+        : 'build',
       ...defaults,
     })
     const { tokens, filter, extract, onInvalidate, tasks, flushTasks } = ctx
@@ -42,7 +45,15 @@ export function unplugin<Theme extends object>(configOrPath?: WebpackPluginOptio
     })
 
     // TODO: detect webpack's watch mode and enable watcher
-    tasks.push(setupContentExtractor(ctx, typeof configOrPath === 'object' && configOrPath?.watch))
+    const contentWatchers = new Set<FSWatcher>()
+    let isClosed = false
+    tasks.push(setupContentExtractor(ctx, typeof configOrPath === 'object' && configOrPath?.watch, (watcher) => {
+      if (isClosed) {
+        watcher.close()
+        return
+      }
+      contentWatchers.add(watcher)
+    }))
 
     const entries = new Set<string>()
     const hashes = new Map<string, string>()
@@ -56,7 +67,9 @@ export function unplugin<Theme extends object>(configOrPath?: WebpackPluginOptio
           return
 
         const hash = hashes.get(id)
-        return (hash ? getHashPlaceholder(hash) : '') + getLayerPlaceholder(layer)
+        return (hash
+          ? getHashPlaceholder(hash)
+          : '') + getLayerPlaceholder(layer)
       },
     }
 
@@ -106,6 +119,12 @@ export function unplugin<Theme extends object>(configOrPath?: WebpackPluginOptio
       // (`virtualModulePrefix`, default `__uno`).
       load: virtualCssLoad,
       webpack(compiler) {
+        compiler.hooks.watchClose.tap(PLUGIN_NAME, () => {
+          isClosed = true
+          for (const watcher of contentWatchers)
+            watcher.close()
+          contentWatchers.clear()
+        })
         compiler.hooks.beforeCompile.tapPromise(PLUGIN_NAME, async () => {
           await ctx.ready
           await applyVirtualCssFilter()
@@ -237,7 +256,9 @@ export function unplugin<Theme extends object>(configOrPath?: WebpackPluginOptio
         .filter((i): i is string => !!i)
 
       for (const id of virtualModules) {
-        let path = decodeURIComponent(id.startsWith(plugin.__virtualModulePrefix) ? id.slice(plugin.__virtualModulePrefix.length) : id)
+        let path = decodeURIComponent(id.startsWith(plugin.__virtualModulePrefix)
+          ? id.slice(plugin.__virtualModulePrefix.length)
+          : id)
         // unplugin changes the id in the `load` hook, follow it
         // https://github.com/unjs/unplugin/pull/145/files#diff-2b106437404a793ee5b8f3823344656ce880f698d3d8cb6a7cf785e36fb4bf5cR27
         path = normalizeAbsolutePath(path)

@@ -52,6 +52,8 @@ import { presetAttributify } from 'unocss'
 
 :::
 
+<a id="attributify-mode"></a>
+
 ## 属性模式
 
 想象一下，您有一个使用 Tailwind CSS 工具的按钮。当列表变得更长时，阅读和维护变得非常困难。
@@ -154,9 +156,11 @@ presetAttributify({
 
 > 默认情况下，类型包含来自 `@unocss/preset-wind3` 的常见属性。如果您需要自定义属性，请参考 [类型源](https://github.com/unocss/unocss/blob/main/packages-presets/preset-attributify/src/jsx.ts) 来实现您自己的类型。
 
+通过按需启用的 `AttributifyAttributesWithNumericValues` 类型，可以使用所有包含数值的属性化名称，包括 `p1`、`op30`、`fw20` 等不带单位的数字名称，以及 `m10px` 等带长度单位的名称。为了保持 JSX 类型检查的速度，默认的 `AttributifyAttributes` 特意省略了这些匹配范围较广的模板字面量模式。如果项目使用了包含数值的属性化属性，请改用这一可选类型来扩展框架的属性。
+
 ### Vue
 
-自 Volar 0.36 起，[它现在对未知属性是严格的](https://github.com/johnsoncodehk/volar/issues/1077#issuecomment-1145361472)。要取消严格，可以向项目中添加以下文件：
+从 Volar 0.36 开始，[对未知属性的检查变得更加严格](https://github.com/vuejs/language-tools/issues/1077#issuecomment-1145361472)。要退出严格检查，可以在项目中添加以下文件：
 
 ```ts [html.d.ts]
 declare module '@vue/runtime-dom' {
@@ -179,6 +183,16 @@ import type { AttributifyAttributes } from '@unocss/preset-attributify'
 
 declare module 'react' {
   interface HTMLAttributes<T> extends AttributifyAttributes {}
+}
+```
+
+对于包含数值的属性化属性（例如 `p1`、`op30` 或 `m10px`），请使用可选类型：
+
+```ts
+import type { AttributifyAttributesWithNumericValues } from '@unocss/preset-attributify'
+
+declare module 'react' {
+  interface HTMLAttributes<T> extends AttributifyAttributesWithNumericValues {}
 }
 ```
 
@@ -255,10 +269,11 @@ declare global {
 ```ts
 import type { AttributifyNames } from '@unocss/preset-attributify'
 
-type Prefix = 'uno:' // 将其更改为您的前缀
-
+type Prefix = 'uno:' // change it to your prefix
 interface HTMLAttributes extends Partial<Record<AttributifyNames<Prefix>, string>> {}
 ```
+
+对于带前缀且包含数值的属性化属性，请改用 `AttributifyNamesWithNumericValues<Prefix>`。
 
 ## 选项
 

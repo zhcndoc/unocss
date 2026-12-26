@@ -47,9 +47,32 @@ export default defineConfig({
 })
 ```
 
+<a id="compatibility"></a>
+
 ## 兼容性
 
 请参考 [Tailwind 兼容性](https://tailwindcss.com/docs/compatibility) 了解浏览器支持和兼容性。
+
+## 变体叠加顺序 {#variant-stacking-order}
+
+与 Tailwind CSS v4 一样，`presetWind4` 从左到右应用叠加的变体，最左侧的变体位于最外层。
+
+```html
+<div class="*:last:p-2 last:*:p-2"></div>
+```
+
+```css
+.\*\:last\:p-2 > *:last-child {
+  padding: calc(var(--spacing) * 2);
+}
+.last\:\*\:p-2:last-child > * {
+  padding: calc(var(--spacing) * 2);
+}
+```
+
+这个行为由 [`variantApplyOrder`](/config/#variantapplyorder) 选项控制，`presetWind4` 将其设为 `'left-to-right'`。在配置中将其设为 `'right-to-left'` 即可恢复 `presetWind3` 和 `presetMini` 使用的顺序，即优先应用最右侧的变体。
+
+与之前一样，为选择器添加前缀的变体（`dark:`、`rtl:`、`group-*`、`peer-*` 等）和伪元素（`before:`、`after:` 等），无论写在什么位置都会作用于整个选择器。
 
 ## 主题
 
@@ -168,6 +191,8 @@ export default defineConfig({
 })
 ```
 
+<a id="process"></a>
+
 ##### 处理
 
 您可以进一步控制主题变量的输出。例如，如果您想将 `rem` 转换为 `px` 的主题变量，我们提供了 `createRemToPxProcessor` 函数来处理您的主题变量。
@@ -206,7 +231,9 @@ export default defineConfig({
       }, // [!code ++]
     }),
   ],
-  postprocess: [createRemToPxProcessor()], // [!code ++]
+  postprocess: [
+    createRemToPxProcessor()
+  ], // [!code ++]
 })
 ```
 

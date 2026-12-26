@@ -122,9 +122,18 @@ import presetIcons from 'https://esm.sh/@unocss/preset-icons/browser'
 import presetWind3 from 'https://esm.sh/@unocss/preset-wind3'
 
 export default defineConfig({
-  presets: [presetWind3(), presetIcons({ cdn: 'https://esm.sh/' })],
+  presets: [
+    presetWind3(),
+    presetIcons({ cdn: 'https://esm.sh/' })
+  ],
 })
 ```
+
+## 内容安全策略 {#content-security-policy}
+
+如果你的内容安全策略要求内联样式带有 nonce，请将 `style-src` 策略中的 nonce 传给运行时。运行时会在插入每个生成的 `<style>` 元素之前为其添加该 nonce。
+
+使用打包工具时，请传入 `initUnocssRuntime({ nonce })`。使用 CDN 时，请在加载运行时之前设置 `window.__unocss.runtime.nonce`。
 
 ## 防止 FOUC
 

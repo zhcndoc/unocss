@@ -1,9 +1,10 @@
 import type { UnocssPluginContext } from '@unocss/core'
+import type { FSWatcher } from 'chokidar'
 import fs from 'node:fs/promises'
 import { resolve } from 'node:path'
 import process from 'node:process'
 import { glob } from 'tinyglobby'
-import { normalizeFilesystemGlob } from './glob'
+import { groupFilesystemGlobs, nodeModulesGlobIgnore, normalizeFilesystemGlob } from './glob'
 import { applyTransformers } from './transformers'
 
 /**
@@ -12,18 +13,35 @@ import { applyTransformers } from './transformers'
  * de-duplicated across bases and equivalent spellings.
  */
 export async function resolveFilesystemGlobs(globs: string[], bases: string[]): Promise<string[]> {
-  const patterns = [...new Set(globs.map(normalizeFilesystemGlob))]
+  const patterns = [
+    ...new Set(globs.map(normalizeFilesystemGlob)),
+  ]
+  const groups = groupFilesystemGlobs(patterns)
+
+  async function match(base: string, patterns: string[], ignore?: string) {
+    if (!patterns.length)
+      return []
+    return (await glob(patterns, { cwd: base, expandDirectories: false, ignore }))
+      .map(file => resolve(base, file))
+  }
+
   const matched = await Promise.all(
-    [...new Set(bases)].map(async base =>
-      (await glob(patterns, { cwd: base, expandDirectories: false })).map(file => resolve(base, file)),
-    ),
+    [
+      ...new Set(bases),
+    ].flatMap(base => [
+      match(base, groups.regular, nodeModulesGlobIgnore),
+      match(base, groups.nodeModules),
+    ]),
   )
-  return [...new Set(matched.flat())]
+  return [
+    ...new Set(matched.flat()),
+  ]
 }
 
 export async function setupContentExtractor(
   ctx: UnocssPluginContext,
   shouldWatch = false,
+  onWatcher?: (watcher: FSWatcher) => void,
 ) {
   const { content } = await ctx.getConfig()
   const { extract, tasks, root, filter } = ctx
@@ -43,7 +61,10 @@ export async function setupContentExtractor(
 
   // filesystem
   if (content?.filesystem) {
-    const files = await resolveFilesystemGlobs(content.filesystem, [resolve(root), resolve(process.cwd())])
+    const files = await resolveFilesystemGlobs(content.filesystem, [
+      resolve(root),
+      resolve(process.cwd()),
+    ])
 
     async function extractFile(file: string) {
       const code = await fs.readFile(file, 'utf-8')
@@ -58,14 +79,15 @@ export async function setupContentExtractor(
 
     if (shouldWatch) {
       const { watch } = await import('chokidar')
-      const ignored = ['**/{.git,node_modules}/**']
 
       const watcher = watch(files, {
         ignorePermissionErrors: true,
-        ignored,
+        ignored: path => path.split(/[\\/]/).includes('.git'),
         cwd: root,
         ignoreInitial: true,
       })
+
+      onWatcher?.(watcher)
 
       watcher.on('all', (type, file) => {
         if (type === 'add' || type === 'change') {

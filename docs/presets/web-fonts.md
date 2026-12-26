@@ -56,6 +56,8 @@ import { presetWebFonts } from 'unocss'
 
 :::
 
+<a id="providers"></a>
+
 ## 提供者
 
 当前支持的提供者：
@@ -70,6 +72,8 @@ import { presetWebFonts } from 'unocss'
 ::: info
 欢迎提交 PR 以添加更多提供者。🙌
 :::
+
+<a id="custom-fetch-function"></a>
 
 ### 自定义获取函数
 
@@ -86,8 +90,10 @@ export default defineConfig({
   presets: [
     presetWind3(),
     presetWebFonts({
-      // 使用带有 https 代理的 axios
-      customFetch: (url: string) => axios.get(url, { httpsAgent: new ProxyAgent('https://localhost:7890') }).then(it => it.data),
+      // use axios with an https proxy
+      customFetch: (url: string) => axios.get(url, {
+        httpsAgent: new ProxyAgent('https://localhost:7890')
+      }).then(it => it.data),
       provider: 'google',
       fonts: {
         sans: 'Roboto',
@@ -130,6 +136,30 @@ interface WebFontMeta {
 }
 ```
 
+### providers {#providers-option}
+
+- **类型：** `Partial<Record<BuiltinWebFontsProviders, { fonts: Record<string, WebFontMeta | string | (WebFontMeta | string)[]> }>>`
+
+按提供商分组的字体。每种字体使用其所在分组的提供商，其他选项仍在全局生效。同名键下的字体会合并，`fonts` 选项中的字体排在前面。
+
+```ts
+presetWebFonts({
+  inlineImports: true,
+  providers: {
+    google: {
+      fonts: {
+        sans: 'Inter',
+      },
+    },
+    fontshare: {
+      fonts: {
+        display: 'Satoshi:400,700',
+      },
+    },
+  },
+})
+```
+
 ### extendTheme
 
 - **类型:** `boolean`
@@ -157,6 +187,8 @@ interface WebFontMeta {
 - **默认:** `undefined`
 
 使用您自己的函数获取字体源。有关更多信息，请参见 [自定义获取函数](#custom-fetch-function)。
+
+<a id="example"></a>
 
 ## 示例
 

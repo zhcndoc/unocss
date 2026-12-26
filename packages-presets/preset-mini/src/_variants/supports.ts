@@ -4,6 +4,7 @@ import { h, variantGetParameter } from '../utils'
 
 export const variantSupports: VariantObject = {
   name: 'supports',
+  matchHint: { prefix: 'supports-' },
   match(matcher, ctx: VariantContext<Theme>) {
     const variant = variantGetParameter('supports-', matcher, ctx.generator.config.separators)
     if (variant) {
@@ -30,7 +31,9 @@ export const variantSupports: VariantObject = {
           matcher: rest,
           handle: (input, next) => next({
             ...input,
-            parent: `${input.parent ? `${input.parent} $$ ` : ''}@supports ${supports}`,
+            parent: `${input.parent
+              ? `${input.parent} $$ `
+              : ''}@supports ${supports}`,
           }),
         }
       }
